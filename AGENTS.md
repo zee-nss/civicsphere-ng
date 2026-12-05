@@ -6,3 +6,4 @@
 - Language and a11y prefs (high contrast `html.hc`, large text `html.lt`) live in AppSettingsProvider + localStorage.
 - Touch targets ≥48px (`tap-target` utility); colors only via semantic tokens in src/styles.css.
 - Selected polling unit (`selectedUnitId` in AppSettingsProvider) is memory-only; Ask sends it as pu_id. Recent Ask questions are memory-only (module store, max 5).
+- Reports: saved to IndexedDB (src/lib/report-queue.ts) before any network call; sync rules are pure in src/lib/sync-logic.ts (tested). Rejected ops are kept, never auto-deleted. Why: never lose data.

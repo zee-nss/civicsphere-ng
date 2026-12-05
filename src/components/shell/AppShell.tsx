@@ -1,9 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ClipboardCheck, Languages, MapPin, Megaphone, MessageCircleQuestion, SearchCheck, Settings } from "lucide-react";
+import { ClipboardCheck, Wifi, WifiOff, Languages, MapPin, Megaphone, MessageCircleQuestion, SearchCheck, Settings } from "lucide-react";
 import { useAppSettings } from "@/lib/app-settings";
 import { LANGUAGES, type MessageKey } from "@/lib/i18n";
 import { registerServiceWorker } from "@/lib/pwa";
+import { startSyncLoop } from "@/lib/report-queue";
+import { useOnline } from "@/hooks/use-online";
 import logoEmblem from "@/assets/civicsphere-logo-emblem.png.asset.json";
 import { LanguagePicker } from "./LanguagePicker";
 import { ApiErrorBanner } from "./ApiErrorBanner";
@@ -21,9 +23,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const current = LANGUAGES.find((l) => l.code === lang);
   const showFirstLaunch = ready && !hasChosenLang;
+  const online = useOnline();
 
   useEffect(() => {
     void registerServiceWorker();
+    startSyncLoop();
   }, []);
 
   return (
@@ -41,6 +45,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
           </Link>
           <div className="flex items-center gap-1">
+            <span
+              role="status"
+              className={`inline-flex min-h-8 items-center gap-1 rounded-full border-2 px-2 text-xs font-bold ${online ? "border-primary text-primary" : "border-warning-border bg-warning text-warning-foreground"}`}
+            >
+              {online ? <Wifi aria-hidden className="size-4" /> : <WifiOff aria-hidden className="size-4" />}
+              <span className="sr-only sm:not-sr-only">{online ? t("online") : t("offlineShort")}</span>
+              <span className="sm:hidden" aria-hidden>{online ? "" : "!"}</span>
+            </span>
             <button
               type="button"
               onClick={() => setPickerOpen(true)}

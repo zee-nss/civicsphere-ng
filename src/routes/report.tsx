@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Placeholder } from "@/components/shell/Placeholder";
+import { ReportScreen } from "@/components/report/ReportScreen";
 
 export const Route = createFileRoute("/report")({
   head: () => ({
@@ -12,5 +12,5 @@ export const Route = createFileRoute("/report")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: () => <Placeholder title="reportTitle" intro="reportIntro" />,
+  component: ReportScreen,
 });

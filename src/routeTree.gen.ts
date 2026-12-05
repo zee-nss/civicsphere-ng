@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ReceiptsRouteImport } from './routes/receipts'
 import { Route as ReportRouteImport } from './routes/report'
 import { Route as ReviewerRouteImport } from './routes/reviewer'
 import { Route as RumoursRouteImport } from './routes/rumours'
@@ -19,6 +20,11 @@ import { Route as UnitRouteImport } from './routes/unit'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReceiptsRoute = ReceiptsRouteImport.update({
+  id: '/receipts',
+  path: '/receipts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReportRoute = ReportRouteImport.update({
@@ -49,6 +55,7 @@ const UnitRoute = UnitRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/receipts': typeof ReceiptsRoute
   '/report': typeof ReportRoute
   '/reviewer': typeof ReviewerRoute
   '/rumours': typeof RumoursRoute
@@ -57,6 +64,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/receipts': typeof ReceiptsRoute
   '/report': typeof ReportRoute
   '/reviewer': typeof ReviewerRoute
   '/rumours': typeof RumoursRoute
@@ -66,6 +74,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/receipts': typeof ReceiptsRoute
   '/report': typeof ReportRoute
   '/reviewer': typeof ReviewerRoute
   '/rumours': typeof RumoursRoute
@@ -74,12 +83,27 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/report' | '/reviewer' | '/rumours' | '/settings' | '/unit'
+  fullPaths:
+    | '/'
+    | '/receipts'
+    | '/report'
+    | '/reviewer'
+    | '/rumours'
+    | '/settings'
+    | '/unit'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/report' | '/reviewer' | '/rumours' | '/settings' | '/unit'
+  to:
+    | '/'
+    | '/receipts'
+    | '/report'
+    | '/reviewer'
+    | '/rumours'
+    | '/settings'
+    | '/unit'
   id:
     | '__root__'
     | '/'
+    | '/receipts'
     | '/report'
     | '/reviewer'
     | '/rumours'
@@ -89,6 +113,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ReceiptsRoute: typeof ReceiptsRoute
   ReportRoute: typeof ReportRoute
   ReviewerRoute: typeof ReviewerRoute
   RumoursRoute: typeof RumoursRoute
@@ -103,6 +128,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/receipts': {
+      id: '/receipts'
+      path: '/receipts'
+      fullPath: '/receipts'
+      preLoaderRoute: typeof ReceiptsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/report': {
@@ -145,6 +177,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ReceiptsRoute: ReceiptsRoute,
   ReportRoute: ReportRoute,
   ReviewerRoute: ReviewerRoute,
   RumoursRoute: RumoursRoute,
