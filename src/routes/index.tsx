@@ -1,16 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AskScreen } from "@/components/ask/AskScreen";
+import { HomeScreen } from "@/components/home/HomeScreen";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Ask a voting question — CivicSphere NG" },
-      { name: "description", content: "Ask nonpartisan questions about voting in Nigeria and get sourced answers." },
-      { property: "og:title", content: "Ask a voting question — CivicSphere NG" },
-      { property: "og:description", content: "Ask nonpartisan questions about voting in Nigeria and get sourced answers." },
+      { title: "CivicSphere NG — Clear answers. Confident participation." },
+      { name: "description", content: "Nonpartisan voter information, polling-unit details, anonymous reporting and rumour checks for Nigeria." },
+      { property: "og:title", content: "CivicSphere NG — Clear answers. Confident participation." },
+      { property: "og:description", content: "Nonpartisan voter information, polling-unit details, anonymous reporting and rumour checks for Nigeria." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: AskScreen,
+  component: HomeScreen,
 });

@@ -1,17 +1,18 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
-import { ClipboardCheck, Wifi, WifiOff, Languages, MapPin, Megaphone, MessageCircleQuestion, SearchCheck, Settings } from "lucide-react";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { ClipboardCheck, House, Wifi, WifiOff, Languages, MapPin, Megaphone, MessageCircleQuestion, SearchCheck, Settings } from "lucide-react";
 import { useAppSettings } from "@/lib/app-settings";
 import { LANGUAGES, type MessageKey } from "@/lib/i18n";
 import { registerServiceWorker } from "@/lib/pwa";
 import { startSyncLoop } from "@/lib/report-queue";
 import { useOnline } from "@/hooks/use-online";
 import logoEmblem from "@/assets/civicsphere-logo-emblem.png.asset.json";
+import teamLogo from "@/assets/nexus-safesphere-team-logo.png.asset.json";
 import { LanguagePicker } from "./LanguagePicker";
 import { ApiErrorBanner } from "./ApiErrorBanner";
 
 const TABS = [
-  { to: "/", label: "tabAsk", icon: MessageCircleQuestion },
+  { to: "/ask", label: "tabAsk", icon: MessageCircleQuestion },
   { to: "/unit", label: "tabUnit", icon: MapPin },
   { to: "/report", label: "tabReport", icon: Megaphone },
   { to: "/rumours", label: "tabRumours", icon: SearchCheck },
@@ -24,7 +25,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const current = LANGUAGES.find((l) => l.code === lang);
   const showFirstLaunch = ready && !hasChosenLang;
   const online = useOnline();
-  const visibleTabs = easyMode ? TABS.filter((tab) => tab.to === "/" || tab.to === "/report") : TABS;
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const visibleTabs = easyMode ? TABS.filter((tab) => tab.to === "/ask" || tab.to === "/report") : TABS;
 
   useEffect(() => {
     void registerServiceWorker();
@@ -41,11 +43,22 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2">
           <Link to="/" className="flex min-h-12 min-w-0 items-center gap-2 rounded-lg">
             <img src={logoEmblem.url} alt="" width={40} height={40} className="size-10 shrink-0" />
-            <span className="truncate text-lg font-bold">
+            <span className={`${pathname === "/" && !easyMode ? "truncate" : "hidden"} text-base font-bold sm:inline sm:text-lg`}>
               CivicSphere <span className="text-primary">NG</span>
             </span>
           </Link>
           <div className="flex items-center gap-1">
+            {pathname !== "/" && (
+              <Link
+                to="/"
+                aria-label={t("home")}
+                activeOptions={{ exact: true }}
+                className="tap-target gap-1.5 rounded-full px-2.5 font-semibold data-[status=active]:bg-secondary data-[status=active]:text-secondary-foreground sm:px-3"
+              >
+                <House aria-hidden className="size-5" />
+                <span className="text-sm">{t("home")}</span>
+              </Link>
+            )}
             <span
               role="status"
               className={`inline-flex min-h-8 items-center gap-1 rounded-full border-2 px-2 text-xs font-bold ${online ? "border-primary text-primary" : "border-warning-border bg-warning text-warning-foreground"}`}
@@ -75,8 +88,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         {children}
       </main>
 
-      <footer className="border-t-2 border-border bg-muted px-4 py-3 pb-[calc(5rem_+_env(safe-area-inset-bottom))] text-center text-sm text-muted-foreground">
+      <footer className="border-t-2 border-border bg-muted px-4 py-4 pb-[calc(5rem_+_env(safe-area-inset-bottom))] text-center text-sm text-muted-foreground">
         <p className="mx-auto max-w-3xl">{t("footerNotice")}</p>
+        <div className="mx-auto mt-3 flex max-w-3xl flex-col items-center justify-center gap-2 border-t border-border pt-3 sm:flex-row">
+          <span>{t("builtBy")}</span>
+          <img src={teamLogo.url} alt={t("teamName")} width={1032} height={378} className="w-32" loading="lazy" />
+        </div>
       </footer>
 
       <nav aria-label={t("mainNav")} className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-border bg-background pb-[env(safe-area-inset-bottom)]">
