@@ -5,3 +5,4 @@
 - Service worker: vite-plugin-pwa generateSW, registered only via src/lib/pwa.ts which refuses dev/preview/iframe hosts. Why: stale caches in previews.
 - Language and a11y prefs (high contrast `html.hc`, large text `html.lt`) live in AppSettingsProvider + localStorage.
 - Touch targets ≥48px (`tap-target` utility); colors only via semantic tokens in src/styles.css.
+- Selected polling unit (`selectedUnitId` in AppSettingsProvider) is memory-only; Ask sends it as pu_id. Recent Ask questions are memory-only (module store, max 5).

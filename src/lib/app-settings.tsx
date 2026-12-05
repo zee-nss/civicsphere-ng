@@ -14,6 +14,9 @@ interface SettingsValue {
   largeText: boolean;
   setLargeText: (v: boolean) => void;
   t: (key: MessageKey) => string;
+  /** Polling unit chosen in "My unit" (memory only). */
+  selectedUnitId: string | null;
+  setSelectedUnitId: (id: string | null) => void;
 }
 
 const Ctx = createContext<SettingsValue | null>(null);
@@ -24,6 +27,7 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [highContrast, setHC] = useState(false);
   const [largeText, setLT] = useState(false);
+  const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -74,8 +78,10 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
       largeText,
       setLargeText: setLT,
       t: (key) => translate(lang, key),
+      selectedUnitId,
+      setSelectedUnitId,
     }),
-    [lang, hasChosenLang, ready, setLang, highContrast, largeText],
+    [lang, hasChosenLang, ready, setLang, highContrast, largeText, selectedUnitId],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
