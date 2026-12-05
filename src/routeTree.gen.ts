@@ -10,33 +10,90 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ReportRouteImport } from './routes/report'
+import { Route as ReviewerRouteImport } from './routes/reviewer'
+import { Route as RumoursRouteImport } from './routes/rumours'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as UnitRouteImport } from './routes/unit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReportRoute = ReportRouteImport.update({
+  id: '/report',
+  path: '/report',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReviewerRoute = ReviewerRouteImport.update({
+  id: '/reviewer',
+  path: '/reviewer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RumoursRoute = RumoursRouteImport.update({
+  id: '/rumours',
+  path: '/rumours',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UnitRoute = UnitRouteImport.update({
+  id: '/unit',
+  path: '/unit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/report': typeof ReportRoute
+  '/reviewer': typeof ReviewerRoute
+  '/rumours': typeof RumoursRoute
+  '/settings': typeof SettingsRoute
+  '/unit': typeof UnitRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/report': typeof ReportRoute
+  '/reviewer': typeof ReviewerRoute
+  '/rumours': typeof RumoursRoute
+  '/settings': typeof SettingsRoute
+  '/unit': typeof UnitRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/report': typeof ReportRoute
+  '/reviewer': typeof ReviewerRoute
+  '/rumours': typeof RumoursRoute
+  '/settings': typeof SettingsRoute
+  '/unit': typeof UnitRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/report' | '/reviewer' | '/rumours' | '/settings' | '/unit'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/report' | '/reviewer' | '/rumours' | '/settings' | '/unit'
+  id:
+    | '__root__'
+    | '/'
+    | '/report'
+    | '/reviewer'
+    | '/rumours'
+    | '/settings'
+    | '/unit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ReportRoute: typeof ReportRoute
+  ReviewerRoute: typeof ReviewerRoute
+  RumoursRoute: typeof RumoursRoute
+  SettingsRoute: typeof SettingsRoute
+  UnitRoute: typeof UnitRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +105,51 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/report': {
+      id: '/report'
+      path: '/report'
+      fullPath: '/report'
+      preLoaderRoute: typeof ReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reviewer': {
+      id: '/reviewer'
+      path: '/reviewer'
+      fullPath: '/reviewer'
+      preLoaderRoute: typeof ReviewerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rumours': {
+      id: '/rumours'
+      path: '/rumours'
+      fullPath: '/rumours'
+      preLoaderRoute: typeof RumoursRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/unit': {
+      id: '/unit'
+      path: '/unit'
+      fullPath: '/unit'
+      preLoaderRoute: typeof UnitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ReportRoute: ReportRoute,
+  ReviewerRoute: ReviewerRoute,
+  RumoursRoute: RumoursRoute,
+  SettingsRoute: SettingsRoute,
+  UnitRoute: UnitRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

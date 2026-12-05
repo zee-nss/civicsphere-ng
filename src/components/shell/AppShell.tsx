@@ -1,0 +1,97 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import { ClipboardCheck, Languages, MapPin, Megaphone, MessageCircleQuestion, SearchCheck, Settings } from "lucide-react";
+import { useAppSettings } from "@/lib/app-settings";
+import { LANGUAGES, type MessageKey } from "@/lib/i18n";
+import { registerServiceWorker } from "@/lib/pwa";
+import logoEmblem from "@/assets/civicsphere-logo-emblem.png.asset.json";
+import { LanguagePicker } from "./LanguagePicker";
+import { ApiErrorBanner } from "./ApiErrorBanner";
+
+const TABS = [
+  { to: "/", label: "tabAsk", icon: MessageCircleQuestion },
+  { to: "/unit", label: "tabUnit", icon: MapPin },
+  { to: "/report", label: "tabReport", icon: Megaphone },
+  { to: "/rumours", label: "tabRumours", icon: SearchCheck },
+  { to: "/reviewer", label: "tabReviewer", icon: ClipboardCheck },
+] as const satisfies readonly { to: string; label: MessageKey; icon: unknown }[];
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const { t, lang, hasChosenLang, ready } = useAppSettings();
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const current = LANGUAGES.find((l) => l.code === lang);
+  const showFirstLaunch = ready && !hasChosenLang;
+
+  useEffect(() => {
+    void registerServiceWorker();
+  }, []);
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-background text-foreground">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground">
+        {t("skipToContent")}
+      </a>
+
+      <header className="sticky top-0 z-30 border-b-2 border-border bg-background">
+        <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2">
+          <Link to="/" className="flex min-h-12 min-w-0 items-center gap-2 rounded-lg">
+            <img src={logoEmblem.url} alt="" width={40} height={40} className="size-10 shrink-0" />
+            <span className="truncate text-lg font-bold">
+              CivicSphere <span className="text-primary">NG</span>
+            </span>
+          </Link>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setPickerOpen(true)}
+              aria-label={`${t("changeLanguage")}: ${current?.native ?? ""}`}
+              className="tap-target gap-1.5 rounded-full border-2 border-border px-3 font-semibold"
+            >
+              <Languages aria-hidden className="size-5" />
+              <span className="uppercase">{lang}</span>
+            </button>
+            <Link to="/settings" aria-label={t("settings")} className="tap-target rounded-full" activeProps={{ className: "bg-secondary" }}>
+              <Settings aria-hidden className="size-6" />
+            </Link>
+          </div>
+        </div>
+        <ApiErrorBanner />
+      </header>
+
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 outline-hidden">
+        {children}
+      </main>
+
+      <footer className="border-t-2 border-border bg-muted px-4 py-3 pb-[calc(5rem_+_env(safe-area-inset-bottom))] text-center text-sm text-muted-foreground">
+        <p className="mx-auto max-w-3xl">{t("footerNotice")}</p>
+      </footer>
+
+      <nav aria-label={t("mainNav")} className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-border bg-background pb-[env(safe-area-inset-bottom)]">
+        <ul className="mx-auto grid max-w-3xl grid-cols-5">
+          {TABS.map(({ to, label, icon: Icon }) => (
+            <li key={to}>
+              <Link
+                to={to}
+                activeOptions={{ exact: true }}
+                className="group flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-xs font-semibold text-muted-foreground data-[status=active]:text-primary"
+              >
+                {({ isActive }) => (
+                  <>
+                    <span className={`flex h-8 w-14 items-center justify-center rounded-full ${isActive ? "bg-accent text-accent-foreground" : ""}`}>
+                      <Icon aria-hidden className="size-6" />
+                    </span>
+                    <span className="text-center leading-tight">{t(label)}</span>
+                  </>
+                )}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      {(showFirstLaunch || pickerOpen) && (
+        <LanguagePicker firstLaunch={showFirstLaunch} onClose={() => setPickerOpen(false)} />
+      )}
+    </div>
+  );
+}
