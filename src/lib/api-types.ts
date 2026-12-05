@@ -37,7 +37,7 @@ export interface PollingUnit {
 export interface OpenItem { id: number; module: string; priority: number; summary: string }
 export interface UnitSpine { unit: PollingUnit; advisories: Advisory[]; open_items: OpenItem[] }
 
-export type ClaimChannel = "whatsapp" | "facebook" | "x" | "sms" | "word_of_mouth" | (string & {});
+export type ClaimChannel = "whatsapp" | "facebook" | "x_post" | "sms" | "other";
 export interface ClaimRequest {
   text: string; language: Language; pu_id?: string; channel?: ClaimChannel;
   media_attached?: boolean; spread_estimate?: number;
