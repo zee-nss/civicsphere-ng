@@ -78,6 +78,13 @@ export interface ResultFlag { rule: string; score: number; priority: string; exp
 export interface ResultCheckResponse { flags: ResultFlag[]; note: string }
 export interface ResultFlagsQuery { unit?: string; priority?: "high" | "low"; limit?: number }
 export type StoredFlagsResponse = ListResponse<ResultFlag & { pu_id?: string; id?: number }>;
+export interface ResultScanResponse {
+  units_flagged?: number;
+  alerts_per_1000?: number;
+  watchlist?: number;
+  watchlist_count?: number;
+  note?: string;
+}
 
 export type QueueModule = "claim" | "result" | "observe";
 export interface QueueQuery { status?: string; module?: QueueModule; pu_id?: string; limit?: number }

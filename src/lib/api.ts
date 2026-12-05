@@ -123,15 +123,15 @@ export const api = {
   observeSummary: () => request<T.ObserveSummary>("/observe/summary"),
 
   // Result checker
-  checkResult: (body: T.ResultCheckRequest) => request<T.ResultCheckResponse>("/result/check", { method: "POST", body }),
-  resultFlags: (q: T.ResultFlagsQuery = {}) => request<T.StoredFlagsResponse>("/result/flags", { query: { ...q } }),
-  scanResults: () => request<unknown>("/result/scan", { method: "POST", admin: true }),
+  checkResult: (body: T.ResultCheckRequest) => request<T.ResultCheckResponse>("/result/check", { method: "POST", body, admin: true }),
+  resultFlags: (q: T.ResultFlagsQuery = {}) => request<T.StoredFlagsResponse>("/result/flags", { query: { ...q }, admin: true }),
+  scanResults: () => request<T.ResultScanResponse>("/result/scan", { method: "POST", admin: true }),
 
   // Review queue
-  queue: (q: T.QueueQuery = {}) => request<T.QueueResponse>("/queue", { query: { status: "open", ...q } }),
+  queue: (q: T.QueueQuery = {}) => request<T.QueueResponse>("/queue", { query: { status: "open", ...q }, admin: true }),
   resolveQueueItem: (id: number, body: T.ResolveRequest) =>
     request<unknown>(`/queue/${id}/resolve`, { method: "POST", body, admin: true }),
 
   // Shield
-  verifyChain: () => request<T.VerifyChainResponse>("/verify-chain"),
+  verifyChain: () => request<T.VerifyChainResponse>("/verify-chain", { admin: true }),
 };
