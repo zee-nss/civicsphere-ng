@@ -27,6 +27,7 @@ import type {
 } from "@/lib/api-types";
 import { useAppSettings } from "@/lib/app-settings";
 import type { MessageKey } from "@/lib/i18n";
+import { requestHaptic } from "@/lib/haptics";
 import {
   Drawer,
   DrawerContent,
@@ -134,6 +135,7 @@ function QueueSection({ onAuthError }: { onAuthError: () => void }) {
       });
     },
     onSuccess: () => {
+      requestHaptic("success");
       setSelected(null);
       setNote("");
       setSaved(true);
@@ -372,6 +374,7 @@ function ResultSection({ onAuthError }: { onAuthError: () => void }) {
   const scan = useMutation({
     mutationFn: api.scanResults,
     onSuccess: () => {
+      requestHaptic("success");
       void queryClient.invalidateQueries({ queryKey: ["reviewer", "result-flags"] });
       void queryClient.invalidateQueries({ queryKey: ["reviewer", "queue"] });
       void queryClient.invalidateQueries({ queryKey: ["reviewer", "shield"] });
@@ -380,6 +383,7 @@ function ResultSection({ onAuthError }: { onAuthError: () => void }) {
   });
   const check = useMutation({
     mutationFn: (body: ResultCheckRequest) => api.checkResult(body),
+    onSuccess: () => requestHaptic("success"),
     onError: (error) => { if (isAuthError(error)) onAuthError(); },
   });
 

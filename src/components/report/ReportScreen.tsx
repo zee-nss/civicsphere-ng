@@ -6,6 +6,7 @@ import { discardOp, enqueueReport, syncNow } from "@/lib/report-queue";
 import { useReportQueue } from "@/hooks/use-report-queue";
 import type { ReportCategory } from "@/lib/api-types";
 import type { MessageKey } from "@/lib/i18n";
+import { requestHaptic } from "@/lib/haptics";
 
 export const CATEGORIES: ReportCategory[] = [
   "queue_management", "logistics_delay", "intimidation", "positive_practice",
@@ -23,15 +24,22 @@ export function ReportScreen() {
   const [photo, setPhoto] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const canSubmit = !!selectedUnitId && !!category && description.trim().length > 0 && !saving;
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!canSubmit || !selectedUnitId || !category) return;
     setSaving(true);
+    setSaved(false);
+    setSaveFailed(false);
     try {
       await enqueueReport({ pu_id: selectedUnitId, category, description: description.trim(), has_photo_evidence: photo });
       setCategory(""); setDescription(""); setPhoto(false); setSaved(true);
+      requestHaptic("success");
+    } catch {
+      setSaveFailed(true);
+      requestHaptic("error");
     } finally {
       setSaving(false);
     }
@@ -93,6 +101,7 @@ export function ReportScreen() {
           {saving ? <Loader2 aria-hidden className="size-6 animate-spin" /> : <Send aria-hidden className="size-6" />}{t("submitReport")}
         </button>
         <p role="status" aria-live="polite" className="font-semibold text-primary">{saved ? t("reportSaved") : ""}</p>
+        {saveFailed && <p role="alert" className="rounded-xl border-2 border-danger-border bg-danger p-4 font-semibold text-danger-foreground">{t("reportSaveFailed")}</p>}
       </form>
 
       <section aria-labelledby="queue-title" className="space-y-3">

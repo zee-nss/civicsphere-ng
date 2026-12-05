@@ -1,11 +1,13 @@
-import { useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { History, Loader2, MapPin, Send } from "lucide-react";
-import { api } from "@/lib/api";
-import type { AskResponse } from "@/lib/api-types";
+import { Check, Edit3, History, Loader2, MapPin, Send } from "lucide-react";
+import { ApiError, api } from "@/lib/api";
+import type { AskResponse, VoiceAskResponse } from "@/lib/api-types";
 import { useAppSettings } from "@/lib/app-settings";
+import { requestHaptic } from "@/lib/haptics";
 import type { MessageKey } from "@/lib/i18n";
 import { AnswerCard } from "./AnswerCard";
+import { HoldToTalkButton } from "./HoldToTalkButton";
 
 const STARTERS: MessageKey[] = ["starter1", "starter2", "starter3", "starter4", "starter5"];
 const MAX_RECENT = 5;
@@ -13,31 +15,106 @@ const MAX_RECENT = 5;
 // Memory only: survives tab switches, cleared on reload.
 let recentStore: string[] = [];
 
+export function isSttDisabled(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 503 && JSON.stringify(error.body).includes("stt_disabled");
+}
+
 export function AskScreen() {
   const { t, lang, selectedUnitId } = useAppSettings();
   const inputId = useId();
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState("");
   const [recent, setRecent] = useState<string[]>(recentStore);
   const [result, setResult] = useState<AskResponse | null>(null);
+  const [voiceResult, setVoiceResult] = useState<VoiceAskResponse | null>(null);
+  const [voiceConfirmed, setVoiceConfirmed] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [voiceError, setVoiceError] = useState<MessageKey | null>(null);
 
-  const ask = useMutation({
-    mutationFn: (q: string) => api.ask({ text: q, language: lang, ...(selectedUnitId ? { pu_id: selectedUnitId } : {}) }),
-    onSuccess: (res) => setResult(res),
-  });
-
-  const submit = (q: string) => {
-    const question = q.trim();
-    if (!question || ask.isPending) return;
-    setText(question);
-    recentStore = [question, ...recentStore.filter((r) => r !== question)].slice(0, MAX_RECENT);
+  const remember = (question: string) => {
+    recentStore = [question, ...recentStore.filter((item) => item !== question)].slice(0, MAX_RECENT);
     setRecent(recentStore);
-    setResult(null);
-    ask.mutate(question);
   };
 
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
+  const ask = useMutation({
+    mutationFn: (question: string) => api.ask({ text: question, language: lang, ...(selectedUnitId ? { pu_id: selectedUnitId } : {}) }),
+    onSuccess: (res) => {
+      setResult(res);
+      requestHaptic("success");
+    },
+  });
+
+  const voice = useMutation({
+    mutationFn: ({ audio, filename }: { audio: Blob; filename: string }) => api.voiceAsk({
+      audio,
+      filename,
+      language: lang,
+      ...(selectedUnitId ? { pu_id: selectedUnitId } : {}),
+    }),
+    onSuccess: (res) => {
+      setVoiceResult(res);
+      setVoiceConfirmed(!res.confirm_transcript);
+      setResult(res.confirm_transcript ? null : res);
+      if (res.transcript.trim()) remember(res.transcript.trim());
+      requestHaptic("success");
+    },
+    onError: (error) => {
+      if (isSttDisabled(error)) {
+        setVoiceEnabled(false);
+        setVoiceError(null);
+      } else {
+        setVoiceError("voiceFailed");
+        requestHaptic("error");
+      }
+    },
+  });
+
+  const busy = ask.isPending || voice.isPending;
+
+  const submit = (question: string) => {
+    const cleaned = question.trim();
+    if (!cleaned || busy) return;
+    setText(cleaned);
+    remember(cleaned);
+    setResult(null);
+    setVoiceResult(null);
+    setVoiceConfirmed(false);
+    setVoiceError(null);
+    voice.reset();
+    ask.mutate(cleaned);
+  };
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
     submit(text);
+  };
+
+  const onAudio = (audio: Blob, filename: string) => {
+    setResult(null);
+    setVoiceResult(null);
+    setVoiceConfirmed(false);
+    setVoiceError(null);
+    ask.reset();
+    voice.mutate({ audio, filename });
+  };
+
+  const confirmTranscript = () => {
+    if (!voiceResult) return;
+    setVoiceConfirmed(true);
+    setResult(voiceResult);
+  };
+
+  const editTranscript = () => {
+    if (!voiceResult) return;
+    setText(voiceResult.transcript);
+    setVoiceResult(null);
+    setVoiceConfirmed(false);
+    setResult(null);
+    voice.reset();
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+      inputRef.current?.setSelectionRange(inputRef.current.value.length, inputRef.current.value.length);
+    });
   };
 
   return (
@@ -50,12 +127,13 @@ export function AskScreen() {
       <form onSubmit={onSubmit} className="space-y-3">
         <label htmlFor={inputId} className="block text-lg font-semibold">{t("askLabel")}</label>
         <textarea
+          ref={inputRef}
           id={inputId}
           value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
+          onChange={(event) => setText(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.shiftKey) {
+              event.preventDefault();
               submit(text);
             }
           }}
@@ -71,7 +149,7 @@ export function AskScreen() {
         )}
         <button
           type="submit"
-          disabled={!text.trim() || ask.isPending}
+          disabled={!text.trim() || busy}
           className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-lg font-bold text-primary-foreground disabled:opacity-60 sm:w-auto"
         >
           {ask.isPending ? <Loader2 aria-hidden className="size-6 animate-spin" /> : <Send aria-hidden className="size-6" />}
@@ -79,28 +157,66 @@ export function AskScreen() {
         </button>
       </form>
 
+      {voiceEnabled && (
+        <HoldToTalkButton
+          disabled={busy}
+          onAudio={onAudio}
+          onUnavailable={() => setVoiceEnabled(false)}
+          onError={(reason) => {
+            setVoiceError(reason === "too_large" ? "voiceTooLarge" : "voiceFailed");
+            requestHaptic("error");
+          }}
+        />
+      )}
+
       <div>
         <h2 className="mb-2 font-semibold">{t("askStarters")}</h2>
         <ul className="flex flex-wrap gap-2">
-          {STARTERS.map((k) => (
-            <li key={k}>
+          {STARTERS.map((key) => (
+            <li key={key}>
               <button
                 type="button"
-                onClick={() => submit(t(k))}
-                disabled={ask.isPending}
+                onClick={() => submit(t(key))}
+                disabled={busy}
                 className="min-h-12 rounded-full border-2 border-primary bg-secondary px-4 text-base font-semibold text-secondary-foreground hover:bg-primary hover:text-primary-foreground disabled:opacity-60"
               >
-                {t(k)}
+                {t(key)}
               </button>
             </li>
           ))}
         </ul>
       </div>
 
-      <div role="status" aria-live="polite" className="sr-only">{ask.isPending ? t("askSending") : ""}</div>
+      <div role="status" aria-live="polite" className="sr-only">
+        {ask.isPending ? t("askSending") : voice.isPending ? t("voiceSending") : ""}
+      </div>
+      {voice.isPending && <p className="flex items-center justify-center gap-2 font-semibold text-primary"><Loader2 aria-hidden className="size-5 animate-spin" />{t("voiceSending")}</p>}
 
       {ask.isError && !result && (
         <p role="alert" className="rounded-xl border-2 border-danger-border bg-danger p-4 font-semibold text-danger-foreground">{t("askFailed")}</p>
+      )}
+      {voiceError && (
+        <p role="alert" className="rounded-xl border-2 border-danger-border bg-danger p-4 font-semibold text-danger-foreground">{t(voiceError)}</p>
+      )}
+
+      {voiceResult && (
+        <section aria-labelledby="transcript-heading" className="space-y-4 rounded-2xl border-2 border-primary bg-secondary p-5 text-secondary-foreground">
+          <h2 id="transcript-heading" className="font-bold">{t("transcript")}</h2>
+          <p className="text-xl leading-relaxed" lang={lang}>“{voiceResult.transcript}”</p>
+          {voiceResult.confirm_transcript && !voiceConfirmed && (
+            <div className="space-y-3" aria-live="polite">
+              <p className="text-xl font-bold">{t("heardCorrectly")}</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <button type="button" onClick={confirmTranscript} className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-lg font-bold text-primary-foreground">
+                  <Check aria-hidden className="size-6" />{t("yes")}
+                </button>
+                <button type="button" onClick={editTranscript} className="flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-primary bg-background px-5 text-lg font-bold text-primary">
+                  <Edit3 aria-hidden className="size-5" />{t("editTranscript")}
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
       )}
 
       {result && <AnswerCard res={result} />}
@@ -109,10 +225,10 @@ export function AskScreen() {
         <div>
           <h2 className="mb-2 flex items-center gap-2 font-semibold"><History aria-hidden className="size-5" />{t("recentQuestions")}</h2>
           <ul className="divide-y-2 divide-border rounded-xl border-2 border-border">
-            {recent.map((q) => (
-              <li key={q}>
-                <button type="button" onClick={() => submit(q)} disabled={ask.isPending} className="flex min-h-12 w-full items-center px-4 py-2 text-left hover:bg-muted">
-                  <span className="sr-only">{t("askAgain")}: </span>{q}
+            {recent.map((question) => (
+              <li key={question}>
+                <button type="button" onClick={() => submit(question)} disabled={busy} className="flex min-h-12 w-full items-center px-4 py-2 text-left hover:bg-muted">
+                  <span className="sr-only">{t("askAgain")}: </span>{question}
                 </button>
               </li>
             ))}

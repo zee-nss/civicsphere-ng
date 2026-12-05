@@ -1,8 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { isLang, translate, type Lang, type MessageKey } from "./i18n";
+import { HAPTIC_EVENT, isHapticKind, vibrate } from "./haptics";
 
 const LANG_KEY = "civicsphere.lang";
 const A11Y_KEY = "civicsphere.a11y";
+
+interface StoredSettings {
+  hc?: boolean;
+  lt?: boolean;
+  easy?: boolean;
+  audio?: boolean;
+  haptics?: boolean;
+}
 
 interface SettingsValue {
   lang: Lang;
@@ -13,6 +22,12 @@ interface SettingsValue {
   setHighContrast: (v: boolean) => void;
   largeText: boolean;
   setLargeText: (v: boolean) => void;
+  easyMode: boolean;
+  setEasyMode: (v: boolean) => void;
+  readAnswersAloud: boolean;
+  setReadAnswersAloud: (v: boolean) => void;
+  haptics: boolean;
+  setHaptics: (v: boolean) => void;
   t: (key: MessageKey) => string;
   /** Polling unit chosen in "My unit" (memory only). */
   selectedUnitId: string | null;
@@ -27,16 +42,23 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [highContrast, setHC] = useState(false);
   const [largeText, setLT] = useState(false);
+  const [easyMode, setEasy] = useState(false);
+  const [readAnswersAloud, setReadAnswersAloud] = useState(false);
+  const [haptics, setHaptics] = useState(true);
   const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
+  const effectiveLargeText = largeText || easyMode;
 
   useEffect(() => {
     try {
       const stored = localStorage.getItem(LANG_KEY);
       if (isLang(stored)) setLangState(stored);
       else setHasChosen(false);
-      const a = JSON.parse(localStorage.getItem(A11Y_KEY) ?? "{}") as { hc?: boolean; lt?: boolean };
+      const a = JSON.parse(localStorage.getItem(A11Y_KEY) ?? "{}") as StoredSettings;
       setHC(Boolean(a.hc));
       setLT(Boolean(a.lt));
+      setEasy(Boolean(a.easy));
+      setReadAnswersAloud(a.audio === undefined ? Boolean(a.easy) : Boolean(a.audio));
+      setHaptics(a.haptics !== false);
     } catch {
       setHasChosen(false);
     }
@@ -46,16 +68,32 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle("hc", highContrast);
-    root.classList.toggle("lt", largeText);
+    root.classList.toggle("lt", effectiveLargeText);
+    root.classList.toggle("easy", easyMode);
     root.lang = lang;
     if (ready) {
       try {
-        localStorage.setItem(A11Y_KEY, JSON.stringify({ hc: highContrast, lt: largeText }));
+        localStorage.setItem(A11Y_KEY, JSON.stringify({
+          hc: highContrast,
+          lt: largeText,
+          easy: easyMode,
+          audio: readAnswersAloud,
+          haptics,
+        }));
       } catch {
         /* storage unavailable */
       }
     }
-  }, [highContrast, largeText, lang, ready]);
+  }, [highContrast, largeText, effectiveLargeText, easyMode, readAnswersAloud, haptics, lang, ready]);
+
+  useEffect(() => {
+    const onFeedback = (event: Event) => {
+      const kind = (event as CustomEvent<unknown>).detail;
+      if (isHapticKind(kind)) vibrate(kind, haptics);
+    };
+    window.addEventListener(HAPTIC_EVENT, onFeedback);
+    return () => window.removeEventListener(HAPTIC_EVENT, onFeedback);
+  }, [haptics]);
 
   const setLang = useCallback((l: Lang) => {
     setLangState(l);
@@ -67,6 +105,11 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const setEasyMode = useCallback((value: boolean) => {
+    setEasy(value);
+    if (value) setReadAnswersAloud(true);
+  }, []);
+
   const value = useMemo<SettingsValue>(
     () => ({
       lang,
@@ -75,13 +118,19 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
       setLang,
       highContrast,
       setHighContrast: setHC,
-      largeText,
+      largeText: effectiveLargeText,
       setLargeText: setLT,
-      t: (key) => translate(lang, key),
+      easyMode,
+      setEasyMode,
+      readAnswersAloud,
+      setReadAnswersAloud,
+      haptics,
+      setHaptics,
+      t: (key) => translate(lang, key, easyMode),
       selectedUnitId,
       setSelectedUnitId,
     }),
-    [lang, hasChosenLang, ready, setLang, highContrast, largeText, selectedUnitId],
+    [lang, hasChosenLang, ready, setLang, highContrast, effectiveLargeText, easyMode, setEasyMode, readAnswersAloud, haptics, selectedUnitId],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

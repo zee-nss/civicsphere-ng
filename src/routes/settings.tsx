@@ -7,9 +7,9 @@ export const Route = createFileRoute("/settings")({
   head: () => ({
     meta: [
       { title: "Settings — CivicSphere NG" },
-      { name: "description", content: "Turn on high contrast or large text in CivicSphere NG." },
+      { name: "description", content: "Adjust Easy mode, text size, spoken answers, vibration and contrast in CivicSphere NG." },
       { property: "og:title", content: "Settings — CivicSphere NG" },
-      { property: "og:description", content: "Turn on high contrast or large text in CivicSphere NG." },
+      { property: "og:description", content: "Adjust Easy mode, text size, spoken answers, vibration and contrast in CivicSphere NG." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -25,13 +25,25 @@ function Row({ label, hint, checked, onChange }: { label: string; hint: string; 
         <label htmlFor={id} className="text-lg font-semibold">{label}</label>
         <p id={`${id}-hint`} className="text-muted-foreground">{hint}</p>
       </div>
-      <Switch id={id} aria-describedby={`${id}-hint`} checked={checked} onCheckedChange={onChange} className="scale-150 mr-2" />
+      <Switch id={id} aria-describedby={`${id}-hint`} checked={checked} onCheckedChange={onChange} className="mr-2 scale-150" />
     </li>
   );
 }
 
 function SettingsPage() {
-  const { t, highContrast, setHighContrast, largeText, setLargeText } = useAppSettings();
+  const {
+    t,
+    easyMode,
+    setEasyMode,
+    highContrast,
+    setHighContrast,
+    largeText,
+    setLargeText,
+    readAnswersAloud,
+    setReadAnswersAloud,
+    haptics,
+    setHaptics,
+  } = useAppSettings();
   return (
     <section aria-labelledby="page-title" className="space-y-5">
       <div>
@@ -39,6 +51,9 @@ function SettingsPage() {
         <p className="mt-2 text-lg text-muted-foreground">{t("settingsIntro")}</p>
       </div>
       <ul className="space-y-3">
+        <Row label={t("easyMode")} hint={t("easyModeHint")} checked={easyMode} onChange={setEasyMode} />
+        <Row label={t("readAnswersAloud")} hint={t("readAnswersAloudHint")} checked={readAnswersAloud} onChange={setReadAnswersAloud} />
+        <Row label={t("haptics")} hint={t("hapticsHint")} checked={haptics} onChange={setHaptics} />
         <Row label={t("highContrast")} hint={t("highContrastHint")} checked={highContrast} onChange={setHighContrast} />
         <Row label={t("largeText")} hint={t("largeTextHint")} checked={largeText} onChange={setLargeText} />
       </ul>

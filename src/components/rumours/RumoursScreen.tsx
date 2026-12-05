@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import type { ClaimChannel, ClaimResponse } from "@/lib/api-types";
 import { useAppSettings } from "@/lib/app-settings";
 import { LANGUAGES, type Lang, type MessageKey } from "@/lib/i18n";
+import { requestHaptic } from "@/lib/haptics";
 
 const CHANNELS: ClaimChannel[] = ["whatsapp", "facebook", "x_post", "sms", "other"];
 const MAX = 500;
@@ -64,6 +65,7 @@ export function RumoursScreen() {
       text: text.trim(), language: msgLang, channel, media_attached: media, spread_estimate: spread,
       ...(useUnit && selectedUnitId ? { pu_id: selectedUnitId } : {}),
     }),
+    onSuccess: () => requestHaptic("success"),
   });
 
   const onSubmit = (e: FormEvent) => {

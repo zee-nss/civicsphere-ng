@@ -1,5 +1,6 @@
 // CivicSphere NG API client. Base URL comes from VITE_API_BASE_URL.
 import type * as T from "./api-types";
+import { requestHaptic } from "./haptics";
 
 export const API_BASE_URL: string = (
   (import.meta.env["VITE_API_BASE_URL"] as string | undefined) ?? "https://civicsphere-ng.duckdns.org"
@@ -68,6 +69,7 @@ async function request<R>(path: string, opts: ReqOpts = {}): Promise<R> {
     });
   } catch (cause) {
     const err = new ApiError("network", null, cause, "Network request failed");
+    if (!opts.silent) requestHaptic("error");
     emit(err);
     throw err;
   }
@@ -81,7 +83,8 @@ async function request<R>(path: string, opts: ReqOpts = {}): Promise<R> {
   if (!res.ok) {
     const kind = kindForStatus(res.status);
     const err = new ApiError(kind, res.status, data, `Request failed (${res.status})`);
-    // 503 on voice means "hide the mic": callers handle it, no banner.
+    // Voice handles its own feedback and stt_disabled state silently.
+    if (!opts.silent) requestHaptic("error");
     if (!opts.silent && kind !== "validation") emit(err);
     throw err;
   }

@@ -19,11 +19,12 @@ const TABS = [
 ] as const satisfies readonly { to: string; label: MessageKey; icon: unknown }[];
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { t, lang, hasChosenLang, ready } = useAppSettings();
+  const { t, lang, hasChosenLang, ready, easyMode } = useAppSettings();
   const [pickerOpen, setPickerOpen] = useState(false);
   const current = LANGUAGES.find((l) => l.code === lang);
   const showFirstLaunch = ready && !hasChosenLang;
   const online = useOnline();
+  const visibleTabs = easyMode ? TABS.filter((tab) => tab.to === "/" || tab.to === "/report") : TABS;
 
   useEffect(() => {
     void registerServiceWorker();
@@ -79,8 +80,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       </footer>
 
       <nav aria-label={t("mainNav")} className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-border bg-background pb-[env(safe-area-inset-bottom)]">
-        <ul className="mx-auto grid max-w-3xl grid-cols-5">
-          {TABS.map(({ to, label, icon: Icon }) => (
+        <ul className={`mx-auto grid max-w-3xl ${easyMode ? "grid-cols-2" : "grid-cols-5"}`}>
+          {visibleTabs.map(({ to, label, icon: Icon }) => (
             <li key={to}>
               <Link
                 to={to}

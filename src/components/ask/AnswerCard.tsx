@@ -7,22 +7,52 @@ import { useAppSettings } from "@/lib/app-settings";
 import { AdvisoryList } from "./AdvisoryList";
 
 function AudioButton({ path }: { path: string }) {
-  const { t } = useAppSettings();
+  const { t, readAnswersAloud } = useAppSettings();
   const ref = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
-  useEffect(() => setPlaying(false), [path]);
+  const [autoPlayBlocked, setAutoPlayBlocked] = useState(false);
+
+  useEffect(() => {
+    setPlaying(false);
+    setAutoPlayBlocked(false);
+    if (!readAnswersAloud || !ref.current) return;
+    const attempt = ref.current.play();
+    if (attempt) void attempt.catch(() => setAutoPlayBlocked(true));
+  }, [path, readAnswersAloud]);
+
+  const toggle = () => {
+    if (playing) {
+      ref.current?.pause();
+      return;
+    }
+    setAutoPlayBlocked(false);
+    const attempt = ref.current?.play();
+    if (attempt) void attempt.catch(() => setAutoPlayBlocked(true));
+  };
+
   return (
-    <>
-      <audio ref={ref} src={audioUrl(path)} preload="none" onEnded={() => setPlaying(false)} onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
+    <div className="space-y-2">
+      <audio
+        ref={ref}
+        src={audioUrl(path)}
+        preload={readAnswersAloud ? "auto" : "none"}
+        onEnded={() => setPlaying(false)}
+        onPause={() => setPlaying(false)}
+        onPlay={() => {
+          setPlaying(true);
+          setAutoPlayBlocked(false);
+        }}
+      />
       <button
         type="button"
-        onClick={() => (playing ? ref.current?.pause() : void ref.current?.play())}
+        onClick={toggle}
         className="flex min-h-14 w-full items-center justify-center gap-3 rounded-xl border-2 border-primary bg-secondary px-5 text-lg font-bold text-secondary-foreground sm:w-auto"
       >
         {playing ? <Pause aria-hidden className="size-6" /> : <Volume2 aria-hidden className="size-6" />}
         {playing ? t("stopAudio") : t("playAudio")}
       </button>
-    </>
+      {autoPlayBlocked && <p role="status" className="text-sm text-muted-foreground">{t("audioAutoBlocked")}</p>}
+    </div>
   );
 }
 
@@ -83,6 +113,7 @@ export function AnswerCard({ res }: { res: AskResponse }) {
         <article className={`${cardBase} border-accent bg-card`}>
           <h2 id="answer-heading" className="text-lg font-bold">{t("handoffHeading")}</h2>
           {res.text && <p className="text-lg" lang={res.answer_language}>{res.text}</p>}
+          {res.audio_url && <AudioButton path={res.audio_url} />}
           <div className="grid gap-3 sm:grid-cols-2">
             {res.module !== "observe" && (
               <Link to="/rumours" className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-lg font-bold text-primary-foreground">

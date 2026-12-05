@@ -154,6 +154,11 @@ html.lt {
   font-size: 125%;
 }
 
+/* Easy mode adds a little more scale and keeps dense controls comfortably separated. */
+html.easy {
+  font-size: 140%;
+}
+
 .dark {
   color-scheme: dark;
   --background: oklch(0.129 0.042 264.695);

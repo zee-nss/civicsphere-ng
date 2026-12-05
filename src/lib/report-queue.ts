@@ -1,5 +1,6 @@
 // Offline-first report queue: IndexedDB storage + sync engine. Browser only.
-import { api } from "./api";
+import { ApiError, api } from "./api";
+import { requestHaptic } from "./haptics";
 import type { ReportCategory } from "./api-types";
 import { applySyncResult, MAX_BATCH, type QueuedOp } from "./sync-logic";
 
@@ -122,9 +123,11 @@ async function doSync() {
         t.oncomplete = () => resolve();
         t.onerror = () => reject(t.error);
       });
+      if (out.receipts.length > 0) requestHaptic("receipt");
     }
     await refresh({ syncing: false, lastError: false });
-  } catch {
+  } catch (error) {
+    if (!(error instanceof ApiError)) requestHaptic("error");
     await refresh({ syncing: false, lastError: true });
   }
 }

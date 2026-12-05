@@ -248,6 +248,23 @@ const en = {
   entries: "entries",
   tamperingDetected: "Tampering detected at entry",
   chainReason: "Reason",
+  easyMode: "Easy mode",
+  easyModeHint: "Bigger words, sound on, and only Ask and Report in the bottom menu.",
+  readAnswersAloud: "Read answers aloud",
+  readAnswersAloudHint: "Play the spoken answer as soon as it arrives.",
+  haptics: "Vibration feedback",
+  hapticsHint: "A short vibration for success, two for a receipt, and a long one for an error.",
+  holdToTalk: "Hold to talk",
+  holdToTalkHint: "Hold the button while you speak. Release to send.",
+  listening: "Listening…",
+  voiceSending: "Sending your recording…",
+  transcript: "I heard",
+  heardCorrectly: "Did we hear you correctly?",
+  editTranscript: "Edit",
+  voiceFailed: "We couldn't hear your question. Please try again or type it.",
+  voiceTooLarge: "That recording is too long. Please hold the button for less time and try again.",
+  audioAutoBlocked: "Tap Play audio answer to hear the answer.",
+  reportSaveFailed: "We couldn't save this report on your device. Please try again.",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -261,8 +278,28 @@ export const dictionaries: Record<Lang, Dict> = {
   ig: {},
 };
 
-export function translate(lang: Lang, key: MessageKey): string {
-  return dictionaries[lang][key] ?? en[key];
+const easyEn: Partial<Record<MessageKey, string>> = {
+  askTitle: "Ask about voting",
+  askIntro: "Type your question or hold the round button and speak.",
+  askLabel: "What do you want to know?",
+  askPlaceholder: "Type your question here…",
+  askSend: "Get answer",
+  askSending: "Please wait…",
+  askStarters: "Or choose a question",
+  reportTitle: "Tell us what happened",
+  reportIntro: "Your report is saved on this phone first. You do not need to give your name.",
+  categoryLabel: "What did you see?",
+  descriptionLabel: "Tell us what happened",
+  descriptionHint: "Use a few short words. Do not write names or phone numbers.",
+  submitReport: "Send report",
+  activeUnit: "Your polling unit",
+  viewReceipts: "See my report receipts",
+};
+
+export function translate(lang: Lang, key: MessageKey, easyMode = false): string {
+  const translated = dictionaries[lang][key];
+  const simplified = easyMode && (lang === "en" || !translated) ? easyEn[key] : undefined;
+  return simplified ?? translated ?? en[key];
 }
 
 export function isLang(v: unknown): v is Lang {

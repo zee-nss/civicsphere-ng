@@ -1,7 +1,7 @@
 # Current tasks
 
-- [x] Add the memory-only reviewer key flow and clear 401 feedback.
-- [x] Build the filterable review queue and resolution drawer.
-- [x] Build result scanning, stored flags and single-sheet checks.
-- [x] Build the shield verification card.
-- [x] Test reviewer API rules and the complete screen with mock responses.
+- [x] Add hold-to-talk voice questions, transcript confirmation, and unavailable-microphone fallback.
+- [x] Add automatic spoken answers with a saved Read answers aloud setting.
+- [x] Add success, receipt, and error vibration patterns with a saved settings toggle.
+- [x] Add Easy mode with larger text, simplified wording, spoken answers, and only Ask/Report tabs.
+- [x] Test the new settings, voice states, haptic patterns, and main mobile flows.
