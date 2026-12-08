@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ClipboardCheck, House, Wifi, WifiOff, Languages, MapPin, Megaphone, MessageCircleQuestion, SearchCheck, Settings } from "lucide-react";
+import { ClipboardCheck, HandHelping, House, Wifi, WifiOff, Languages, MapPin, Megaphone, MessageCircleQuestion, SearchCheck, Settings } from "lucide-react";
 import { useAppSettings } from "@/lib/app-settings";
 import { LANGUAGES, type MessageKey } from "@/lib/i18n";
 import { registerServiceWorker } from "@/lib/pwa";
@@ -12,6 +12,7 @@ import { LanguagePicker } from "./LanguagePicker";
 import { ApiErrorBanner } from "./ApiErrorBanner";
 
 const TABS = [
+  { to: "/", label: "tabHelp", icon: HandHelping },
   { to: "/ask", label: "tabAsk", icon: MessageCircleQuestion },
   { to: "/unit", label: "tabUnit", icon: MapPin },
   { to: "/report", label: "tabReport", icon: Megaphone },
@@ -26,7 +27,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const showFirstLaunch = ready && !hasChosenLang;
   const online = useOnline();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const visibleTabs = easyMode ? TABS.filter((tab) => tab.to === "/ask" || tab.to === "/report") : TABS;
+  const visibleTabs = easyMode ? TABS.filter((tab) => tab.to === "/" || tab.to === "/ask" || tab.to === "/report") : TABS;
 
   useEffect(() => {
     void registerServiceWorker();
@@ -41,16 +42,16 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <header className="sticky top-0 z-30 border-b-2 border-border bg-background">
         <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2">
-          <Link to="/" className="flex min-h-12 min-w-0 items-center gap-2 rounded-lg">
+          <Link to="/home" className="flex min-h-12 min-w-0 items-center gap-2 rounded-lg">
             <img src={logoEmblem.url} alt="" width={40} height={40} className="size-10 shrink-0" />
-            <span className={`${pathname === "/" && !easyMode ? "truncate" : "hidden"} text-base font-bold sm:inline sm:text-lg`}>
+            <span className={`${pathname === "/home" && !easyMode ? "truncate" : "hidden"} text-base font-bold sm:inline sm:text-lg`}>
               CivicSphere <span className="text-primary">NG</span>
             </span>
           </Link>
           <div className="flex items-center gap-1">
-            {pathname !== "/" && (
+            {pathname !== "/home" && (
               <Link
-                to="/"
+                to="/home"
                 aria-label={t("home")}
                 activeOptions={{ exact: true }}
                 className="tap-target gap-1.5 rounded-full px-2.5 font-semibold data-[status=active]:bg-secondary data-[status=active]:text-secondary-foreground sm:px-3"
@@ -97,7 +98,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </footer>
 
       <nav aria-label={t("mainNav")} className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-border bg-background pb-[env(safe-area-inset-bottom)]">
-        <ul className={`mx-auto grid max-w-3xl ${easyMode ? "grid-cols-2" : "grid-cols-5"}`}>
+        <ul className={`mx-auto grid max-w-3xl ${easyMode ? "grid-cols-3" : "grid-cols-6"}`}>
           {visibleTabs.map(({ to, label, icon: Icon }) => (
             <li key={to}>
               <Link

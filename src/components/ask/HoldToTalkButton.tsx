@@ -10,9 +10,10 @@ interface HoldToTalkButtonProps {
   onAudio: (audio: Blob, filename: string) => void;
   onUnavailable: () => void;
   onError: (reason: "recording" | "too_large") => void;
+  autoFocus?: boolean;
 }
 
-export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError }: HoldToTalkButtonProps) {
+export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError, autoFocus = false }: HoldToTalkButtonProps) {
   const { t } = useAppSettings();
   const [supported, setSupported] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -22,6 +23,8 @@ export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError }: 
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const chunks = useRef<Blob[]>([]);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (autoFocus && supported) buttonRef.current?.focus(); }, [autoFocus, supported]);
 
   useEffect(() => {
     mounted.current = true;
@@ -112,6 +115,7 @@ export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError }: 
   return (
     <div className="flex flex-col items-center gap-2 py-2">
       <button
+        ref={buttonRef}
         type="button"
         aria-label={recording ? t("listening") : t("holdToTalk")}
         aria-pressed={recording}

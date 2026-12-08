@@ -110,6 +110,13 @@ export const api = {
     return request<T.VoiceAskResponse>("/voice/ask", { method: "POST", form, silent: true });
   },
 
+  voiceTranscribe: ({ audio, language, filename }: T.VoiceTranscribeRequest) => {
+    const form = new FormData();
+    form.append("audio", audio, filename ?? "answer.webm");
+    form.append("language", language);
+    return request<T.VoiceTranscribeResponse>("/voice/transcribe", { method: "POST", form, silent: true });
+  },
+
   // Places and units
   states: () => request<T.ListResponse<string>>("/geo/states"),
   lgas: (state: string) => request<T.ListResponse<string>>("/geo/lgas", { query: { state } }),

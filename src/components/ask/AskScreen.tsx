@@ -8,6 +8,7 @@ import { requestHaptic } from "@/lib/haptics";
 import type { MessageKey } from "@/lib/i18n";
 import { AnswerCard } from "./AnswerCard";
 import { HoldToTalkButton } from "./HoldToTalkButton";
+import { takeAskMic } from "@/lib/help-match";
 
 const STARTERS: MessageKey[] = ["starter1", "starter2", "starter3", "starter4", "starter5"];
 const MAX_RECENT = 5;
@@ -29,6 +30,7 @@ export function AskScreen() {
   const [voiceResult, setVoiceResult] = useState<VoiceAskResponse | null>(null);
   const [voiceConfirmed, setVoiceConfirmed] = useState(false);
   const [voiceError, setVoiceError] = useState<MessageKey | null>(null);
+  const [micReady] = useState(takeAskMic);
 
   const remember = (question: string) => {
     recentStore = [question, ...recentStore.filter((item) => item !== question)].slice(0, MAX_RECENT);
@@ -153,6 +155,7 @@ export function AskScreen() {
 
       {(
         <HoldToTalkButton
+          autoFocus={micReady}
           disabled={busy}
           onAudio={onAudio}
           onUnavailable={() => setVoiceError("voiceUnavailable")}

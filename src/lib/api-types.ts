@@ -26,6 +26,8 @@ export interface AskResponse {
   audio_url: string | null;
 }
 export interface VoiceAskRequest { audio: Blob; language: Language; pu_id?: string; filename?: string }
+export interface VoiceTranscribeRequest { audio: Blob; language: Language; filename?: string }
+export interface VoiceTranscribeResponse { transcript: string }
 export interface VoiceAskResponse extends AskResponse { transcript: string; confirm_transcript: boolean }
 
 export interface ListResponse<T> { items: T[]; note?: string }

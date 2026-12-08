@@ -8,3 +8,5 @@
 - Selected polling unit (`selectedUnitId` in AppSettingsProvider) is memory-only; Ask sends it as pu_id. Recent Ask questions are memory-only (module store, max 5).
 - Reports: saved to IndexedDB (src/lib/report-queue.ts) before any network call; sync rules are pure in src/lib/sync-logic.ts (tested). Rejected ops are kept, never auto-deleted. Why: never lose data.
 - Receipt/delete-code pairs are persisted atomically with sync results; report deletion uses the shared API client and marks the saved receipt deleted only after success. Why: retain deletion credentials and avoid hiding failed deletions.
+- Help me guide (src/components/help) uses only fixed i18n wording; speech is matched by pure src/lib/help-match.ts and always needs a tap to confirm. Why: never generate or auto-pick answers.
+- "/" is the Help me guide; the marketing home page lives at /home. Why: Help me is the default screen.

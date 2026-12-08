@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Accessibility, CheckCircle2, CloudRain, Database, ExternalLink, Loader2, Signal, XCircle, Zap } from "lucide-react";
 import { api } from "@/lib/api";
+import { loadHelpChoice } from "@/lib/help-match";
 import type { PollingUnit } from "@/lib/api-types";
 import { useAppSettings } from "@/lib/app-settings";
 import { AdvisoryList } from "@/components/ask/AdvisoryList";
@@ -149,6 +150,10 @@ export function UnitScreen() {
   const states = useQuery({ queryKey: ["geo", "states"], queryFn: api.states, staleTime: Infinity });
   const lgas = useQuery({ queryKey: ["geo", "lgas", state], queryFn: () => api.lgas(state), enabled: !!state, staleTime: Infinity });
   const wards = useQuery({ queryKey: ["geo", "wards", lga], queryFn: () => api.wards(lga), enabled: !!lga, staleTime: Infinity });
+  useEffect(() => {
+    const help = loadHelpChoice();
+    if (help?.state) { setState(help.state); setLga(help.lga); }
+  }, []);
   const units = useQuery({ queryKey: ["units", ward], queryFn: () => api.units(ward), enabled: !!ward });
 
   return (
