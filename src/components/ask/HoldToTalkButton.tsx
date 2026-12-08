@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEve
 import { Button } from "@/components/ui/button";
 import { Mic } from "lucide-react";
 import { useAppSettings } from "@/lib/app-settings";
+import { useVoiceWait } from "@/hooks/use-voice-wait";
 
 const MAX_AUDIO_BYTES = 2 * 1024 * 1024;
 const MIME_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
@@ -12,10 +13,12 @@ interface HoldToTalkButtonProps {
   onUnavailable: () => void;
   onError: (reason: "recording" | "too_large") => void;
   autoFocus?: boolean;
+  processing?: boolean;
 }
 
-export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError, autoFocus = false }: HoldToTalkButtonProps) {
+export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError, autoFocus = false, processing = false }: HoldToTalkButtonProps) {
   const { t } = useAppSettings();
+  const slow = useVoiceWait(processing);
   const hintId = useId();
   const [supported, setSupported] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -137,6 +140,7 @@ export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError, au
       </Button>
       <p aria-hidden className="text-center text-lg font-bold">{recording ? t("listening") : t("holdToTalk")}</p>
       <p id={hintId} className="text-center text-sm text-muted-foreground">{t("holdToTalkHint")}</p>
+      {slow && <p role="status" className="text-center text-sm text-muted-foreground">{t("voiceSlow")}</p>}
       <p role="status" aria-live="polite" className={`min-h-7 text-center font-bold ${recording ? "animate-pulse text-primary" : ""}`}>
         {recording ? t("listening") : ""}
       </p>

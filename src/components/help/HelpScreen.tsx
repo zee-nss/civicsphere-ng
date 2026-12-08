@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Check, Loader2, MapPin, Megaphone, MessageCircleQuestion, ReceiptText, RotateCcw, Search, SearchCheck, X, type LucideIcon } from "lucide-react";
 import { ApiError, api } from "@/lib/api";
+import type { VoiceTranscribeResponse } from "@/lib/api-types";
 import { useAppSettings } from "@/lib/app-settings";
 import { matchOption, requestAskMic, saveHelpChoice, type HelpAction } from "@/lib/help-match";
 import type { MessageKey } from "@/lib/i18n";
@@ -29,6 +30,7 @@ export function HelpScreen() {
   const [lga, setLga] = useState("");
   const [filter, setFilter] = useState("");
   const [heard, setHeard] = useState<string | null>(null);
+  const [voiceTranscript, setVoiceTranscript] = useState<VoiceTranscribeResponse | null>(null);
   const [noMatch, setNoMatch] = useState(false);
   const [voiceMsg, setVoiceMsg] = useState<MessageKey | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -55,7 +57,7 @@ export function HelpScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, lang]);
 
-  const resetVoice = () => { setHeard(null); setNoMatch(false); setVoiceMsg(null); };
+  const resetVoice = () => { setHeard(null); setNoMatch(false); setVoiceMsg(null); setVoiceTranscript(null); };
 
   const choose = (option: string) => {
     resetVoice();
@@ -77,6 +79,7 @@ export function HelpScreen() {
   const transcribe = useMutation({
     mutationFn: ({ audio, filename }: { audio: Blob; filename: string }) => api.voiceTranscribe({ audio, filename, language: lang }),
     onSuccess: (res) => {
+      setVoiceTranscript(res);
       const match = matchOption(res.transcript ?? "", options);
       setHeard(match);
       setNoMatch(!match);
@@ -117,6 +120,13 @@ export function HelpScreen() {
 
       {!loading && !failed && visible.length === 0 && <p role="status" className="rounded-xl bg-muted p-4">{t("noSearchResults")}</p>}
 
+      {voiceTranscript && (
+        <section aria-labelledby="help-transcript" className="space-y-2">
+          <h2 id="help-transcript" className="font-bold">{t("transcript")}</h2>
+          <p lang={lang} className="text-xl">“{voiceTranscript.transcript}”</p>
+          {voiceTranscript.stt_engine === "naijavox" && <p className="text-sm text-muted-foreground">{t("sttLocal")}</p>}
+        </section>
+      )}
       {heard && (
         <div role="alert" className="space-y-3 rounded-2xl border-2 border-primary bg-secondary p-5 text-secondary-foreground">
           <p className="text-2xl font-bold">{t("helpDidYouSay")} “{heard}”?</p>
@@ -145,6 +155,7 @@ export function HelpScreen() {
       {transcribe.isPending && <p role="status" className="flex items-center justify-center gap-2 font-semibold text-primary"><Loader2 aria-hidden className="size-5 animate-spin" />{t("voiceSending")}</p>}
       <HoldToTalkButton
         disabled={transcribe.isPending || options.length === 0}
+        processing={transcribe.isPending}
         onAudio={(audio, filename) => { resetVoice(); transcribe.mutate({ audio, filename }); }}
         onUnavailable={() => setVoiceMsg("voiceUnavailable")}
         onError={(r) => setVoiceMsg(r === "too_large" ? "voiceTooLarge" : "voiceUnclear")}

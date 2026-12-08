@@ -159,6 +159,7 @@ export function AskScreen() {
         <HoldToTalkButton
           autoFocus={micReady}
           disabled={busy}
+          processing={voice.isPending}
           onAudio={onAudio}
           onUnavailable={() => setVoiceError("voiceUnavailable")}
           onError={(reason) => {
@@ -206,6 +207,7 @@ export function AskScreen() {
         <section aria-labelledby="transcript-heading" className="space-y-4 rounded-2xl border-2 border-primary bg-secondary p-5 text-secondary-foreground">
           <h2 id="transcript-heading" className="font-bold">{t("transcript")}</h2>
           <p className="text-xl leading-relaxed" lang={lang}>“{voiceResult.transcript}”</p>
+          {voiceResult.stt_engine === "naijavox" && <p className="text-sm text-muted-foreground">{t("sttLocal")}</p>}
           {voiceResult.confirm_transcript && !voiceConfirmed && (
             <div className="space-y-3" aria-live="polite">
               <p className="text-xl font-bold">{t("heardCorrectly")}</p>

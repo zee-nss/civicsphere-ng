@@ -27,8 +27,9 @@ export interface AskResponse {
 }
 export interface VoiceAskRequest { audio: Blob; language: Language; pu_id?: string; filename?: string }
 export interface VoiceTranscribeRequest { audio: Blob; language: Language; filename?: string }
-export interface VoiceTranscribeResponse { transcript: string }
-export interface VoiceAskResponse extends AskResponse { transcript: string; confirm_transcript: boolean }
+export type SttEngine = "yarngpt" | "naijavox";
+export interface VoiceTranscribeResponse { transcript: string; language?: Language; stt_engine?: SttEngine; confirm_transcript?: boolean }
+export interface VoiceAskResponse extends AskResponse { transcript: string; confirm_transcript: boolean; stt_engine?: SttEngine }
 
 export interface ListResponse<T> { items: T[]; note?: string }
 export interface PollingUnit {
