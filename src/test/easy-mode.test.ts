@@ -14,7 +14,7 @@ describe("Easy mode wording", () => {
     expect(translate("en", "askTitle", false)).toBe("Ask a voting question");
   });
 
-  it("falls back to simplified English when a translation is missing", () => {
-    expect(translate("ha", "askTitle", true)).toBe("Ask about voting");
+  it("uses the reviewed translation in Easy mode for other languages", () => {
+    expect(translate("ha", "askTitle", true)).toBe("Yi tambaya game da zaɓe");
   });
 });

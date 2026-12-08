@@ -136,6 +136,12 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
+/** For screens that may render outside the provider (root 404/error pages). */
+export function useOptionalT(): (key: MessageKey) => string {
+  const v = useContext(Ctx);
+  return v ? v.t : (key) => translate("en", key);
+}
+
 export function useAppSettings() {
   const v = useContext(Ctx);
   if (!v) throw new Error("useAppSettings must be used inside AppSettingsProvider");

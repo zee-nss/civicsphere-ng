@@ -255,6 +255,13 @@ main :where(p, li, label, dd) { max-width: 65ch; }
 /* No sideways scrolling at 200% zoom. */
 html, body { max-width: 100%; overflow-x: clip; }
 main img { max-width: 100%; height: auto; }
+/* Longer Hausa, Yoruba and Igbo labels wrap instead of clipping or overflowing. */
+@layer base {
+  :where(button, a, label, summary, [role="tab"], h1, h2, h3, p, li, dt, dd, option) { overflow-wrap: anywhere; }
+  :where(main, nav, footer) :where(p, li, label, button, a) { hyphens: auto; }
+  :where(button, a, [role="tab"]) { white-space: normal; }
+  :where(li, [role="tab"]) { min-width: 0; }
+}
 
 :focus-visible {
   outline: 3px solid var(--ring);

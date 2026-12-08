@@ -123,7 +123,7 @@ export function ReportScreen() {
             {ops.map((o) => (
               <li key={o.operation_id} className="space-y-1 rounded-xl border-2 border-border p-3">
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-                  <p className="min-w-0 truncate font-bold">{t(catKey(o.category))}</p>
+                  <p className="min-w-0 font-bold">{t(catKey(o.category))}</p>
                   {o.state === "pending" ? (
                     <span className="inline-flex items-center gap-1 rounded-full border-2 border-warning-border bg-warning px-2 py-0.5 text-sm font-bold text-warning-foreground"><Clock aria-hidden className="size-4" />{t("pending")}</span>
                   ) : (

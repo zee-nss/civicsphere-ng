@@ -104,14 +104,14 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link
                 to={to}
                 activeOptions={{ exact: true }}
-                className="group flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-xs font-semibold text-muted-foreground data-[status=active]:text-primary"
+                className="group flex h-full min-h-16 min-w-0 flex-col items-center justify-center gap-1 px-1 text-xs font-semibold text-muted-foreground data-[status=active]:text-primary"
               >
                 {({ isActive: exact }) => { const isActive = exact || (to === "/more" && MORE_PATHS.includes(pathname)); return (
                   <>
                     <span className={`flex h-8 w-14 items-center justify-center rounded-full ${isActive ? "bg-accent text-accent-foreground" : ""}`}>
                       <Icon aria-hidden className="size-6" />
                     </span>
-                    <span className={`text-center text-sm leading-tight ${isActive ? "font-bold text-primary" : ""}`}>{t(label)}</span>
+                    <span className={`w-full text-center text-sm leading-tight [overflow-wrap:anywhere] ${isActive ? "font-bold text-primary" : ""}`}>{t(label)}</span>
                   </>
                 ); }}
               </Link>
