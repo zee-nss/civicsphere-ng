@@ -65,7 +65,9 @@ describe("Reviewer screen", () => {
     unlock();
 
     await screen.findByText("Voting cancellation claim");
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    fireEvent.click(screen.getByRole("tab", { name: "Shield" }));
+    await screen.findByText(/Chain intact/);
+    await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(2));
     for (const call of fetchMock.mock.calls) {
       const headers = new Headers(call[1]?.headers);
       expect(headers.get("X-API-Key")).toBe("test-secret");
@@ -81,7 +83,7 @@ describe("Reviewer screen", () => {
     renderReviewer();
     unlock("wrong-key");
 
-    expect(await screen.findByText("The reviewer key was not accepted. Check it and try again.")).toBeVisible();
+    expect(await screen.findByText("Reviewer key not accepted.")).toBeVisible();
   });
 
   it("shows benign explanations for every stored result flag", async () => {
@@ -93,10 +95,60 @@ describe("Reviewer screen", () => {
     }) : undefined);
     renderReviewer();
     unlock();
+    fireEvent.click(screen.getByRole("tab", { name: "Result checks" }));
 
     expect(await screen.findByText("A competitive local race may increase turnout.")).toBeVisible();
     expect(screen.getByText("A transcription error may explain the difference.")).toBeVisible();
     expect(screen.getAllByText("Benign explanations")).toHaveLength(2);
     expect(screen.getByText("Flags are prompts for review, not accusations")).toBeVisible();
+  });
+
+  describe("Reports tab", () => {
+    const REPORTS: QueueResponse = {
+      open_by_module: { observe: 1 },
+      items: [{ id: 5, module: "observe", pu_id: "SIM-00338", priority: 1, summary: "Long queue", status: "open", receipt: "RCPT-AAA", category: "queue_management", report_status: "received" }],
+    };
+    const setup = () => {
+      const fetchMock = installFetch((path) => {
+        if (path.endsWith("/queue")) return response(REPORTS);
+        if (path.endsWith("/resolve")) return response({ status: "ok" });
+        return undefined;
+      });
+      renderReviewer();
+      unlock();
+      fireEvent.click(screen.getByRole("tab", { name: "Reports" }));
+      return fetchMock;
+    };
+    const resolveBody = (m: ReturnType<typeof installFetch>) => {
+      const call = m.mock.calls.find((c) => String(c[0]).includes("/resolve"));
+      return call ? JSON.parse(String(call[1]?.body)) : null;
+    };
+
+    it("lists open observe reports", async () => {
+      const m = setup();
+      expect(await screen.findByText("RCPT-AAA")).toBeVisible();
+      const url = new URL(String(m.mock.calls.at(-1)?.[0]));
+      expect(url.searchParams.get("module")).toBe("observe");
+      expect(url.searchParams.get("status")).toBe("open");
+    });
+
+    it("mark under review sends needs_followup and keeps the item with an Under review badge", async () => {
+      const m = setup();
+      fireEvent.click(await screen.findByRole("button", { name: /Open report/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Mark under review" }));
+      await waitFor(() => expect(resolveBody(m)).toEqual({ decision: "needs_followup" }));
+      expect((await screen.findAllByText("Under review")).length).toBeGreaterThan(0);
+    });
+
+    it("mark handled requires a note and sends confirmed", async () => {
+      const m = setup();
+      fireEvent.click(await screen.findByRole("button", { name: /Open report/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Mark handled" }));
+      expect(await screen.findByText("A note is required to mark a report handled.")).toBeVisible();
+      expect(resolveBody(m)).toBeNull();
+      fireEvent.change(screen.getByLabelText("Message to the reporter"), { target: { value: "Shared with officials." } });
+      fireEvent.click(screen.getByRole("button", { name: "Mark handled" }));
+      await waitFor(() => expect(resolveBody(m)).toEqual({ decision: "confirmed", note: "Shared with officials." }));
+    });
   });
 });

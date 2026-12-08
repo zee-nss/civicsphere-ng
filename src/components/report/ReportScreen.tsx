@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
-import { Clock, EyeOff, Loader2, MapPin, Receipt, RefreshCw, Send, Trash2, XCircle } from "lucide-react";
+import { Clock, ExternalLink, EyeOff, ShieldAlert, Loader2, MapPin, Receipt, RefreshCw, Send, Trash2, XCircle } from "lucide-react";
 import { useAppSettings } from "@/lib/app-settings";
 import { discardOp, enqueueReport, syncNow } from "@/lib/report-queue";
 import { useReportQueue } from "@/hooks/use-report-queue";
@@ -148,6 +148,15 @@ export function ReportScreen() {
         <h2 id="sent-reports-title" className="text-2xl font-bold">{t("sentReports")}</h2>
         <ul className="space-y-3">{receipts.slice(0, 3).map((r) => <ReceiptRow key={r.receipt} r={r} />)}</ul>
       </section>}
+
+      <section aria-labelledby="serious-title" className="space-y-3 rounded-xl border-2 border-warning-border bg-warning p-4 text-warning-foreground">
+        <h2 id="serious-title" className="flex items-center gap-2 text-2xl font-bold"><ShieldAlert aria-hidden className="size-6 shrink-0" />{t("seriousTitle")}</h2>
+        <p>{t("seriousText")}</p>
+        <a href="https://inecnigeria.org/contact-us/" target="_blank" rel="noopener noreferrer"
+          className="inline-flex min-h-12 items-center gap-2 rounded-xl border-2 border-warning-border bg-background px-4 font-bold text-foreground underline">
+          {t("seriousLink")}<ExternalLink aria-hidden className="size-5" />
+        </a>
+      </section>
 
       <Link to="/receipts" className="flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-primary px-5 text-lg font-bold text-primary">
         <Receipt aria-hidden className="size-6" />{t("viewReceipts")}

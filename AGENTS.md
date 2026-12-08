@@ -10,3 +10,4 @@
 - Receipt/delete-code pairs are persisted atomically with sync results; report deletion uses the shared API client and marks the saved receipt deleted only after success. Why: retain deletion credentials and avoid hiding failed deletions.
 - Help me guide (src/components/help) uses only fixed i18n wording; speech is matched by pure src/lib/help-match.ts and always needs a tap to confirm. Why: never generate or auto-pick answers.
 - "/" is the Help me guide; the marketing home page lives at /home. Why: Help me is the default screen.
+- Reviewer sections are tabs (Queue, Reports, Result checks, Shield); Reports lives in src/components/reviewer/ReportsSection.tsx and requires a note for "confirmed". Why: report notes are shown publicly on receipts.

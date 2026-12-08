@@ -28,6 +28,7 @@ import type {
 import { useAppSettings } from "@/lib/app-settings";
 import type { MessageKey } from "@/lib/i18n";
 import { requestHaptic } from "@/lib/haptics";
+import { ReportsSection } from "./ReportsSection";
 import {
   Drawer,
   DrawerContent,
@@ -60,7 +61,7 @@ const isAuthError = (error: unknown) => error instanceof ApiError && error.statu
 const priorityPercent = (priority: number) => Math.round(Math.min(1, Math.max(0, priority)) * 100);
 const metric = (value: number | undefined) => typeof value === "number" ? value.toLocaleString() : "—";
 
-function PriorityBar({ value }: { value: number }) {
+export function PriorityBar({ value }: { value: number }) {
   const { t } = useAppSettings();
   const id = useId();
   const pct = priorityPercent(value);
@@ -563,8 +564,17 @@ function ShieldSection({ onAuthError }: { onAuthError: () => void }) {
   );
 }
 
+type ReviewerTab = "queue" | "reports" | "results" | "shield";
+const TABS: { id: ReviewerTab; label: MessageKey }[] = [
+  { id: "queue", label: "queueTitle" },
+  { id: "reports", label: "reportsTabTitle" },
+  { id: "results", label: "resultChecksTitle" },
+  { id: "shield", label: "shieldTitle" },
+];
+
 export function ReviewerScreen() {
   const { t } = useAppSettings();
+  const [tab, setTab] = useState<ReviewerTab>("queue");
   const queryClient = useQueryClient();
   const [key, setKey] = useState("");
   const [unlocked, setUnlocked] = useState(false);
@@ -641,9 +651,21 @@ export function ReviewerScreen() {
 
       {unlocked ? (
         <>
-          <QueueSection onAuthError={onAuthError} />
-          <ResultSection onAuthError={onAuthError} />
-          <ShieldSection onAuthError={onAuthError} />
+          <div role="tablist" aria-label={t("reviewerSections")} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {TABS.map((item) => (
+              <button key={item.id} type="button" role="tab" id={`rv-tab-${item.id}`} aria-selected={tab === item.id} aria-controls="rv-panel"
+                onClick={() => setTab(item.id)}
+                className="min-h-12 rounded-xl border-2 border-input px-2 font-bold aria-selected:border-primary aria-selected:bg-primary aria-selected:text-primary-foreground">
+                {t(item.label)}
+              </button>
+            ))}
+          </div>
+          <div role="tabpanel" id="rv-panel" aria-labelledby={`rv-tab-${tab}`}>
+            {tab === "queue" && <QueueSection onAuthError={onAuthError} />}
+            {tab === "reports" && <ReportsSection onAuthError={onAuthError} />}
+            {tab === "results" && <ResultSection onAuthError={onAuthError} />}
+            {tab === "shield" && <ShieldSection onAuthError={onAuthError} />}
+          </div>
         </>
       ) : (
         <p className="rounded-2xl border-2 border-dashed border-input bg-muted p-5 text-lg text-muted-foreground">{t("reviewerLocked")}</p>

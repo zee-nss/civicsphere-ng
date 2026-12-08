@@ -93,7 +93,10 @@ export interface ResultScanResponse {
 
 export type QueueModule = "claim" | "result" | "observe";
 export interface QueueQuery { status?: string; module?: QueueModule; pu_id?: string; limit?: number }
-export interface QueueItem { id: number; module: QueueModule; pu_id: string; priority: number; summary: string; status: string }
+export interface QueueItem {
+  id: number; module: QueueModule; pu_id: string; priority: number; summary: string; status: string;
+  receipt?: string | null; category?: ReportCategory | null; report_status?: "received" | "under_review" | "handled" | (string & {}) | null;
+}
 export interface QueueResponse { open_by_module: Partial<Record<QueueModule, number>>; items: QueueItem[] }
 export interface ResolveRequest { decision: "confirmed" | "dismissed" | "needs_followup"; note?: string }
 
