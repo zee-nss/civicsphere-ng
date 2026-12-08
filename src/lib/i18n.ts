@@ -372,11 +372,6 @@ const en = {
   seriousTitle: "Where to take a serious problem",
   seriousLink: "INEC official contact page",
   seriousText: "CivicSphere NG does not send reports to the police or security agencies. If you are in danger, contact your local police station. You can take your receipt code to any official channel.",
-  notFoundTitle: "Page not found",
-  notFoundText: "The page you're looking for doesn't exist or has been moved.",
-  goHome: "Go home",
-  pageLoadFailedTitle: "This page didn't load",
-  pageLoadFailedText: "Something went wrong on our end. You can try refreshing or head back home.",
 } as const;
 
 export type MessageKey = keyof typeof en;

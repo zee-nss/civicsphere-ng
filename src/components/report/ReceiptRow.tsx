@@ -40,8 +40,8 @@ export function ReceiptRow({ r }: { r: StoredReceipt }) {
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-sm text-muted-foreground">{t("receiptNumber")}</p>
-          <h3 className="break-all font-mono text-lg font-bold">{r.receipt}</h3>
-          <p className="break-words text-sm text-muted-foreground">{q.data || r.operation_id ? <>{t(`cat_${q.data?.category ?? r.category}` as MessageKey)}{r.pu_id ? ` · ${r.pu_id}` : ""}</> : null}</p>
+          <h3 className="font-mono text-lg font-bold">{r.receipt}</h3>
+          <p className="text-sm text-muted-foreground">{q.data || r.operation_id ? <>{t(`cat_${q.data?.category ?? r.category}` as MessageKey)}{r.pu_id ? ` · ${r.pu_id}` : ""}</> : null}</p>
         </div>
         {!r.deleted && <Button type="button" variant="ghost" onClick={() => void q.refetch()} aria-label={`${t("refresh")} ${r.receipt}`} className="tap-target shrink-0">
           <RefreshCw aria-hidden className={q.isFetching ? "animate-spin" : ""} />
@@ -49,7 +49,7 @@ export function ReceiptRow({ r }: { r: StoredReceipt }) {
       </div>
       {r.delete_code && <div>
         <p className="text-sm font-semibold">{t("deleteCode")}</p>
-        <p className="break-all font-mono text-lg font-bold">{r.delete_code}</p>
+        <p className="font-mono text-lg font-bold">{r.delete_code}</p>
       </div>}
       {r.deleted ? <p role="status" className="flex items-center gap-2 font-semibold text-primary"><Check aria-hidden className="size-5" />{t("reportDeleted")}</p> : <>
         <p className="text-sm text-muted-foreground">{t("keepReportCodes")}</p>

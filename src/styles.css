@@ -230,7 +230,8 @@ html.easy {
     font-family: var(--font-sans);
     font-size: var(--text-base);
     line-height: 1.55;
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
+    word-break: normal;
   }
 }
 
@@ -255,11 +256,16 @@ main :where(p, li, label, dd) { max-width: 65ch; }
 /* No sideways scrolling at 200% zoom. */
 html, body { max-width: 100%; overflow-x: clip; }
 main img { max-width: 100%; height: auto; }
-/* Longer Hausa, Yoruba and Igbo labels wrap instead of clipping or overflowing. */
+/* Longer labels wrap only between words; buttons grow taller as needed. */
 @layer base {
-  :where(button, a, label, summary, [role="tab"], h1, h2, h3, p, li, dt, dd, option) { overflow-wrap: anywhere; }
-  :where(main, nav, footer) :where(p, li, label, button, a) { hyphens: auto; }
+  :where(button, a, label, summary, [role="tab"], h1, h2, h3, p, li, dt, dd, option) {
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
+  }
+  :where(main, nav, footer) :where(p, li, label, button, a) { hyphens: none; }
   :where(button, a, [role="tab"]) { white-space: normal; }
+  :where(button) { height: auto; }
   :where(li, [role="tab"]) { min-width: 0; }
 }
 

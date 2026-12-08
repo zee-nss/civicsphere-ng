@@ -1,5 +1,8 @@
 # Current tasks
 
+- [x] Replace the reviewed i18n source exactly and verify unchanged Hausa display text.
+- [x] Wrap interface text only between words and verify Hausa screens at 360px.
+
 - [x] Add hold-to-talk voice questions, transcript confirmation, and unavailable-microphone fallback.
 - [x] Add automatic spoken answers with a saved Read answers aloud setting.
 - [x] Add success, receipt, and error vibration patterns with a saved settings toggle.

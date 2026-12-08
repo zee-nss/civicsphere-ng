@@ -89,7 +89,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {children}
       </main>
 
-      <footer className="border-t-2 border-border bg-muted px-4 py-4 pb-[calc(5rem_+_env(safe-area-inset-bottom))] text-center text-sm text-muted-foreground">
+      <footer className="border-t-2 border-border bg-muted px-4 py-4 pb-[calc(7rem_+_env(safe-area-inset-bottom))] text-center text-sm text-muted-foreground">
         <p className="mx-auto max-w-3xl">{t("footerNotice")}</p>
         <div className="mx-auto mt-3 flex max-w-3xl flex-col items-center justify-center gap-2 border-t border-border pt-3 sm:flex-row">
           <span>{t("builtBy")}</span>
@@ -111,7 +111,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <span className={`flex h-8 w-14 items-center justify-center rounded-full ${isActive ? "bg-accent text-accent-foreground" : ""}`}>
                       <Icon aria-hidden className="size-6" />
                     </span>
-                    <span className={`w-full text-center text-sm leading-tight [overflow-wrap:anywhere] ${isActive ? "font-bold text-primary" : ""}`}>{t(label)}</span>
+                    <span className={`w-full whitespace-normal text-center text-[0.875rem] leading-tight [overflow-wrap:normal] [word-break:normal] ${isActive ? "font-bold text-primary" : ""}`}>{t(label)}</span>
                   </>
                 ); }}
               </Link>

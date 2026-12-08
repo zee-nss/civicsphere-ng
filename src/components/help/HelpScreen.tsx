@@ -92,7 +92,7 @@ export function HelpScreen() {
       <div className="h-3 overflow-hidden rounded-full bg-border" aria-hidden>
         <div className="h-full rounded-full bg-primary" style={{ width: `${(step / TOTAL) * 100}%` }} />
       </div>
-      <h1 id="help-q" ref={headingRef} tabIndex={-1} className="text-3xl font-bold leading-snug outline-hidden">{question}</h1>
+      <h1 id="help-q" ref={headingRef} tabIndex={-1} className="text-2xl font-bold leading-snug outline-hidden">{question}</h1>
 
       <div className="grid grid-cols-2 gap-3">
         <button type="button" onClick={back} disabled={step === 1} className="flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-primary px-4 text-lg font-bold text-primary disabled:opacity-40">

@@ -17,4 +17,12 @@ describe("Easy mode wording", () => {
   it("uses the reviewed translation in Easy mode for other languages", () => {
     expect(translate("ha", "askTitle", true)).toBe("Yi tambaya game da zaɓe");
   });
+
+  it("preserves the exact Hausa footer wording", () => {
+    expect(translate("ha", "builtBy")).toBe("Waɗanda suka gina");
+  });
+
+  it("preserves the exact Hausa report field wording", () => {
+    expect(translate("ha", "descriptionLabel")).toBe("Taƙaitaccen bayani");
+  });
 });
