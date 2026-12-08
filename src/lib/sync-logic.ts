@@ -20,17 +20,24 @@ export interface SyncOutcome {
   /** ops to keep but mark rejected (data is never dropped) */
   rejected: { operation_id: string; reason: string }[];
   /** receipt codes to store, keyed by operation id */
-  receipts: { operation_id: string; receipt: string }[];
+  receipts: { operation_id: string; receipt: string; delete_code?: string }[];
 }
 
 export function applySyncResult(sent: QueuedOp[], res: SyncResponse): SyncOutcome {
   const sentIds = new Set(sent.map((o) => o.operation_id));
   const remove = [...new Set([...(res.accepted ?? []), ...(res.duplicates ?? [])])].filter((id) => sentIds.has(id));
   const rejected = (res.rejected ?? []).filter((r) => sentIds.has(r.operation_id));
+  const rejectedIds = new Set(rejected.map((r) => r.operation_id));
   const receipts = Object.entries(res.receipts ?? {})
-    .filter(([, code]) => typeof code === "string" && code.length > 0)
-    .map(([operation_id, receipt]) => ({ operation_id, receipt }));
-  return { remove, rejected, receipts };
+    .filter(([id]) => sentIds.has(id))
+    .flatMap(([operation_id, value]) => {
+      const receipt = typeof value === "string" ? value : value?.receipt;
+      if (typeof receipt !== "string" || !receipt.trim()) return [];
+      const deleteCode = (typeof value === "object" ? value?.delete_code : undefined)
+        ?? res.delete_codes?.[operation_id] ?? res.delete_codes?.[receipt];
+      return [{ operation_id, receipt, ...(typeof deleteCode === "string" && deleteCode.trim() ? { delete_code: deleteCode } : {}) }];
+    });
+  return { remove: remove.filter((id) => !rejectedIds.has(id)), rejected, receipts };
 }
 
 export const MAX_BATCH = 100;

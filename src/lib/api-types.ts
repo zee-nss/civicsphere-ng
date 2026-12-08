@@ -55,12 +55,15 @@ export interface ReportOperation {
   operation_id: string; pu_id: string; category: ReportCategory; description: string;
   severity_hint: number | null; has_photo_evidence: boolean; client_timestamp: string;
 }
-export interface ReportResponse { operation_id: string; status: "accepted" | "duplicate" | "rejected"; receipt: string; severity: number }
+export interface ReportResponse { operation_id: string; status: "accepted" | "duplicate" | "rejected"; receipt: string; severity: number; delete_code?: string }
+export interface DeleteReportRequest { receipt: string; delete_code: string }
+export interface DeleteReportResponse { status?: string; deleted?: boolean }
 export interface SyncRequest { client_id: string; operations: ReportOperation[] }
 export interface SyncResponse {
   accepted: string[]; duplicates: string[];
   rejected: { operation_id: string; reason: string }[];
-  receipts: Record<string, string>;
+  receipts: Record<string, string | { receipt: string; delete_code?: string }>;
+  delete_codes?: Record<string, string>;
 }
 export interface ReceiptResponse {
   receipt: string; status: "received" | "under_review" | "handled";

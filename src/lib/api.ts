@@ -123,6 +123,7 @@ export const api = {
   report: (body: T.ReportOperation) => request<T.ReportResponse>("/report", { method: "POST", body }),
   sync: (body: T.SyncRequest) => request<T.SyncResponse>("/sync", { method: "POST", body }),
   receipt: (code: string) => request<T.ReceiptResponse>(`/receipt/${encodeURIComponent(code)}`),
+  deleteReport: (body: T.DeleteReportRequest) => request<T.DeleteReportResponse>("/report/delete", { method: "POST", body }),
   observeSummary: () => request<T.ObserveSummary>("/observe/summary"),
 
   // Result checker

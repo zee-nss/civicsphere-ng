@@ -7,3 +7,5 @@
 - [x] Test the new settings, voice states, haptic patterns, and main mobile flows.
 - [x] Add a polished home page and clear Home navigation without changing existing workflows.
 - [x] Add the Nexus SafeSphere team logo to the home page and site-wide footer.
+- [x] Preserve receipt/delete-code pairs and add confirmed report deletion.
+- [x] Show reporting privacy notice and verify offline submission, syncing, receipts, and deletion (simulated API responses).

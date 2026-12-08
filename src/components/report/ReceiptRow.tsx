@@ -1,0 +1,82 @@
+import { useId, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Check, Loader2, RefreshCw, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { api } from "@/lib/api";
+import { useAppSettings } from "@/lib/app-settings";
+import { deleteStoredReport, type StoredReceipt } from "@/lib/report-queue";
+import type { MessageKey } from "@/lib/i18n";
+
+const STEPS = ["received", "under_review", "handled"] as const;
+
+export function ReceiptRow({ r }: { r: StoredReceipt }) {
+  const { t } = useAppSettings();
+  const codeId = useId();
+  const [code, setCode] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const q = useQuery({ queryKey: ["receipt", r.receipt], queryFn: () => api.receipt(r.receipt), retry: 1, enabled: !r.deleted });
+  const idx = q.data ? STEPS.indexOf(q.data.status) : -1;
+  const deleteCode = r.delete_code ?? code.trim();
+
+  async function removeReport() {
+    if (!deleteCode || deleting) return;
+    setDeleting(true);
+    setFailed(false);
+    try {
+      await deleteStoredReport(r, deleteCode);
+      setConfirming(false);
+    } catch {
+      setFailed(true);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <li className="space-y-4 rounded-lg border-2 border-border bg-card p-4">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-sm text-muted-foreground">{t("receiptNumber")}</p>
+          <h3 className="break-all font-mono text-lg font-bold">{r.receipt}</h3>
+          <p className="break-words text-sm text-muted-foreground">{t(`cat_${q.data?.category ?? r.category}` as MessageKey)} · {r.pu_id}</p>
+        </div>
+        {!r.deleted && <Button type="button" variant="ghost" onClick={() => void q.refetch()} aria-label={`${t("refresh")} ${r.receipt}`} className="tap-target shrink-0">
+          <RefreshCw aria-hidden className={q.isFetching ? "animate-spin" : ""} />
+        </Button>}
+      </div>
+      {r.delete_code && <div>
+        <p className="text-sm font-semibold">{t("deleteCode")}</p>
+        <p className="break-all font-mono text-lg font-bold">{r.delete_code}</p>
+      </div>}
+      {r.deleted ? <p role="status" className="flex items-center gap-2 font-semibold text-primary"><Check aria-hidden className="size-5" />{t("reportDeleted")}</p> : <>
+        <p className="text-sm text-muted-foreground">{t("keepReportCodes")}</p>
+        {!r.delete_code && <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">{t("missingDeleteCode")}</p>
+          <label htmlFor={codeId} className="block font-semibold">{t("deleteCode")}</label>
+          <input id={codeId} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" maxLength={20} className="min-h-12 w-full rounded-lg border-2 border-input bg-background px-3" />
+        </div>}
+        {q.isPending && <p className="flex items-center gap-2"><Loader2 aria-hidden className="size-5 animate-spin" />{t("loading")}</p>}
+        {q.isError && <p className="text-muted-foreground">{t("statusUnknown")}</p>}
+        {q.data && <>
+          <p className="sr-only">{t(`status_${q.data.status}` as MessageKey)}</p>
+          <ol className="grid grid-cols-3 gap-2" aria-hidden>
+            {STEPS.map((s, i) => <li key={s} className="min-w-0 space-y-1 text-center">
+              <div className={`h-2 rounded-full ${i <= idx ? "bg-primary" : "bg-border"}`} />
+              <p className={`text-sm ${i === idx ? "font-bold text-primary" : "text-muted-foreground"}`}>{t(`status_${s}` as MessageKey)}</p>
+            </li>)}
+          </ol>
+        </>}
+        {confirming ? <div className="space-y-3">
+          <p className="font-semibold">{t("confirmReportDeletion")}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="destructive" disabled={deleting} onClick={() => void removeReport()} className="tap-target h-auto whitespace-normal">{deleting ? <Loader2 aria-hidden className="animate-spin" /> : <Trash2 aria-hidden />}{t(deleting ? "deletingReport" : "confirmDeleteReport")}</Button>
+            <Button variant="outline" disabled={deleting} onClick={() => setConfirming(false)} className="tap-target">{t("cancelReportDeletion")}</Button>
+          </div>
+        </div> : <Button variant="outline" disabled={!deleteCode} onClick={() => setConfirming(true)} className="tap-target h-auto whitespace-normal"><Trash2 aria-hidden />{t("deleteMyReport")}</Button>}
+        {failed && <p role="alert" className="text-danger-foreground">{t("reportDeleteFailed")}</p>}
+      </>}
+    </li>
+  );
+}

@@ -28,4 +28,18 @@ describe("applySyncResult", () => {
     const out = applySyncResult([op("a")], { accepted: ["a"], duplicates: [], rejected: [], receipts: { a: "RCPT-1" } });
     expect(out.receipts).toEqual([{ operation_id: "a", receipt: "RCPT-1" }]);
   });
+  it("stores delete codes alongside receipt numbers", () => {
+    const out = applySyncResult([op("a")], { accepted: ["a"], duplicates: [], rejected: [], receipts: { a: "RCPT-1" }, delete_codes: { a: "DEL-1234" } });
+    expect(out.receipts).toEqual([{ operation_id: "a", receipt: "RCPT-1", delete_code: "DEL-1234" }]);
+  });
+  it("supports receipt objects containing a delete code", () => {
+    const out = applySyncResult([op("a")], { accepted: ["a"], duplicates: [], rejected: [], receipts: { a: { receipt: "RCPT-1", delete_code: "DEL-1234" } } });
+    expect(out.receipts).toEqual([{ operation_id: "a", receipt: "RCPT-1", delete_code: "DEL-1234" }]);
+  });
+  it("does not store receipts for operations that were not sent", () => {
+    expect(applySyncResult([op("a")], { accepted: [], duplicates: [], rejected: [], receipts: { unknown: "RCPT-2" } }).receipts).toEqual([]);
+  });
+  it("never deletes a rejected operation even in a contradictory response", () => {
+    expect(applySyncResult([op("a")], { accepted: ["a"], duplicates: [], rejected: [{ operation_id: "a", reason: "bad_unit" }], receipts: {} }).remove).toEqual([]);
+  });
 });

@@ -7,6 +7,8 @@ import { useReportQueue } from "@/hooks/use-report-queue";
 import type { ReportCategory } from "@/lib/api-types";
 import type { MessageKey } from "@/lib/i18n";
 import { requestHaptic } from "@/lib/haptics";
+import { Button } from "@/components/ui/button";
+import { ReceiptRow } from "./ReceiptRow";
 
 export const CATEGORIES: ReportCategory[] = [
   "queue_management", "logistics_delay", "intimidation", "positive_practice",
@@ -17,7 +19,7 @@ const MAX = 1000;
 
 export function ReportScreen() {
   const { t, selectedUnitId } = useAppSettings();
-  const { ops, syncing, lastError } = useReportQueue();
+  const { ops, receipts, syncing, lastError } = useReportQueue();
   const ids = { cat: useId(), desc: useId(), photo: useId() };
   const [category, setCategory] = useState<ReportCategory | "">("");
   const [description, setDescription] = useState("");
@@ -25,7 +27,7 @@ export function ReportScreen() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-  const canSubmit = !!selectedUnitId && !!category && description.trim().length > 0 && !saving;
+  const canSubmit = !!selectedUnitId && !!category && description.trim().length > 0 && description.length <= MAX && !saving;
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -55,6 +57,8 @@ export function ReportScreen() {
       <p className="flex items-start gap-3 rounded-xl border-2 border-primary bg-secondary p-4 font-semibold text-secondary-foreground">
         <EyeOff aria-hidden className="mt-0.5 size-6 shrink-0" />{t("noIdentity")}
       </p>
+
+      <p className="font-semibold text-muted-foreground">{t("reportPrivacy")}</p>
 
       <form onSubmit={onSubmit} className="space-y-5" noValidate>
         <div className="rounded-xl border-2 border-border p-4">
@@ -96,10 +100,10 @@ export function ReportScreen() {
           </div>
         </div>
 
-        <button type="submit" disabled={!canSubmit}
+        <Button type="submit" disabled={!canSubmit}
           className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-lg font-bold text-primary-foreground disabled:opacity-60 sm:w-auto">
           {saving ? <Loader2 aria-hidden className="size-6 animate-spin" /> : <Send aria-hidden className="size-6" />}{t("submitReport")}
-        </button>
+        </Button>
         <p role="status" aria-live="polite" className="font-semibold text-primary">{saved ? t("reportSaved") : ""}</p>
         {saveFailed && <p role="alert" className="rounded-xl border-2 border-danger-border bg-danger p-4 font-semibold text-danger-foreground">{t("reportSaveFailed")}</p>}
       </form>
@@ -108,9 +112,9 @@ export function ReportScreen() {
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
           <h2 id="queue-title" className="text-2xl font-bold">{t("waitingToSend")} <span className="text-muted-foreground">({ops.length})</span></h2>
           {ops.some((o) => o.state === "pending") && (
-            <button type="button" onClick={() => void syncNow()} disabled={syncing} className="tap-target gap-2 rounded-xl border-2 border-primary px-3 font-semibold text-primary disabled:opacity-60">
+            <Button type="button" onClick={() => void syncNow()} disabled={syncing} className="tap-target gap-2 rounded-xl border-2 border-primary px-3 font-semibold text-primary disabled:opacity-60">
               <RefreshCw aria-hidden className={`size-5 ${syncing ? "animate-spin" : ""}`} />{syncing ? t("sending") : t("sendNow")}
-            </button>
+            </Button>
           )}
         </div>
         {lastError && <p role="status" className="text-warning-foreground">{t("syncFailed")}</p>}
@@ -131,7 +135,7 @@ export function ReportScreen() {
                 {o.state === "rejected" && (
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-sm">{o.reject_reason?.replace(/_/g, " ")}</p>
-                    <button type="button" onClick={() => void discardOp(o.operation_id)} className="tap-target gap-1 rounded-lg px-2 text-sm font-semibold underline"><Trash2 aria-hidden className="size-4" />{t("remove")}</button>
+                    <Button type="button" onClick={() => void discardOp(o.operation_id)} className="tap-target gap-1 rounded-lg px-2 text-sm font-semibold underline"><Trash2 aria-hidden className="size-4" />{t("remove")}</Button>
                   </div>
                 )}
               </li>
@@ -139,6 +143,11 @@ export function ReportScreen() {
           </ul>
         )}
       </section>
+
+      {receipts.length > 0 && <section aria-labelledby="sent-reports-title" className="space-y-3">
+        <h2 id="sent-reports-title" className="text-2xl font-bold">{t("sentReports")}</h2>
+        <ul className="space-y-3">{receipts.slice(0, 3).map((r) => <ReceiptRow key={r.receipt} r={r} />)}</ul>
+      </section>}
 
       <Link to="/receipts" className="flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-primary px-5 text-lg font-bold text-primary">
         <Receipt aria-hidden className="size-6" />{t("viewReceipts")}

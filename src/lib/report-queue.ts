@@ -5,7 +5,7 @@ import type { ReportCategory } from "./api-types";
 import { applySyncResult, MAX_BATCH, type QueuedOp } from "./sync-logic";
 
 export type { QueuedOp };
-export interface StoredReceipt { receipt: string; operation_id: string; category: ReportCategory; pu_id: string; created_at: string }
+export interface StoredReceipt { receipt: string; operation_id: string; category: ReportCategory; pu_id: string; created_at: string; delete_code?: string; deleted?: boolean }
 
 const DB_NAME = "civicsphere";
 const OPS = "ops";
@@ -88,6 +88,18 @@ export async function discardOp(id: string) {
   await refresh();
 }
 
+/** Only mark a receipt deleted after the server confirms success. Keep its codes. */
+export async function deleteStoredReport(receipt: StoredReceipt, deleteCode: string) {
+  if (!deleteCode.trim()) throw new Error("Delete code required");
+  const result = await api.deleteReport({ receipt: receipt.receipt, delete_code: deleteCode.trim() });
+  if (result?.deleted === false || (result?.status && !["deleted", "already_deleted", "ok", "success"].includes(result.status))) {
+    throw new Error("Report deletion was not confirmed");
+  }
+  await tx(RECEIPTS, "readwrite", (s) => s.put({ ...receipt, delete_code: deleteCode.trim(), deleted: true } satisfies StoredReceipt));
+  await refresh();
+  requestHaptic("success");
+}
+
 let inFlight: Promise<void> | null = null;
 export function syncNow(): Promise<void> {
   inFlight ??= doSync().finally(() => (inFlight = null));
@@ -113,7 +125,11 @@ async function doSync() {
         const rec = t.objectStore(RECEIPTS);
         for (const r of out.receipts) {
           const o = byId.get(r.operation_id);
-          rec.put({ receipt: r.receipt, operation_id: r.operation_id, category: o?.category ?? "information_gap", pu_id: o?.pu_id ?? "", created_at: new Date().toISOString() } satisfies StoredReceipt);
+          const existing = rec.get(r.receipt);
+          existing.onsuccess = () => {
+            const prior = existing.result as StoredReceipt | undefined;
+            rec.put({ ...prior, receipt: r.receipt, operation_id: r.operation_id, category: o?.category ?? "information_gap", pu_id: o?.pu_id ?? "", created_at: prior?.created_at ?? new Date().toISOString(), ...(r.delete_code ? { delete_code: r.delete_code } : {}) } satisfies StoredReceipt);
+          };
         }
         for (const id of out.remove) ops.delete(id);
         for (const r of out.rejected) {
@@ -122,6 +138,7 @@ async function doSync() {
         }
         t.oncomplete = () => resolve();
         t.onerror = () => reject(t.error);
+        t.onabort = () => reject(t.error);
       });
       if (out.receipts.length > 0) requestHaptic("receipt");
     }
