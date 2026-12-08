@@ -12,6 +12,7 @@ interface StoredSettings {
   easy?: boolean;
   audio?: boolean;
   haptics?: boolean;
+  voice?: boolean;
 }
 
 interface SettingsValue {
@@ -29,6 +30,8 @@ interface SettingsValue {
   setReadAnswersAloud: (v: boolean) => void;
   haptics: boolean;
   setHaptics: (v: boolean) => void;
+  voiceEnabled: boolean;
+  setVoiceEnabled: (v: boolean) => void;
   t: (key: UiMessageKey) => string;
   /** Polling unit chosen in "My unit" (memory only). */
   selectedUnitId: string | null;
@@ -46,6 +49,7 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
   const [easyMode, setEasy] = useState(false);
   const [readAnswersAloud, setReadAnswersAloud] = useState(false);
   const [haptics, setHaptics] = useState(true);
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
   const effectiveLargeText = largeText || easyMode;
 
@@ -60,6 +64,7 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
       setEasy(Boolean(a.easy));
       setReadAnswersAloud(a.audio === undefined ? Boolean(a.easy) : Boolean(a.audio));
       setHaptics(a.haptics !== false);
+      setVoiceEnabled(a.voice !== false);
     } catch {
       setHasChosen(false);
     }
@@ -80,12 +85,13 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
           easy: easyMode,
           audio: readAnswersAloud,
           haptics,
+          voice: voiceEnabled,
         }));
       } catch {
         /* storage unavailable */
       }
     }
-  }, [highContrast, largeText, effectiveLargeText, easyMode, readAnswersAloud, haptics, lang, ready]);
+  }, [highContrast, largeText, effectiveLargeText, easyMode, readAnswersAloud, haptics, voiceEnabled, lang, ready]);
 
   useEffect(() => {
     const onFeedback = (event: Event) => {
@@ -127,11 +133,13 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
       setReadAnswersAloud,
       haptics,
       setHaptics,
+      voiceEnabled,
+      setVoiceEnabled,
       t: (key) => translateUi(lang, key, easyMode),
       selectedUnitId,
       setSelectedUnitId,
     }),
-    [lang, hasChosenLang, ready, setLang, highContrast, effectiveLargeText, easyMode, setEasyMode, readAnswersAloud, haptics, selectedUnitId],
+    [lang, hasChosenLang, ready, setLang, highContrast, effectiveLargeText, easyMode, setEasyMode, readAnswersAloud, haptics, voiceEnabled, selectedUnitId],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

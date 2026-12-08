@@ -43,6 +43,8 @@ function SettingsPage() {
     setReadAnswersAloud,
     haptics,
     setHaptics,
+    voiceEnabled,
+    setVoiceEnabled,
   } = useAppSettings();
   return (
     <section aria-labelledby="page-title" className="space-y-5">
@@ -52,6 +54,7 @@ function SettingsPage() {
       </div>
       <ul className="space-y-3">
         <Row label={t("easyMode")} hint={t("easyModeHint")} checked={easyMode} onChange={setEasyMode} />
+        <Row label={t("voiceSetting")} hint={t("voiceSettingHint")} checked={voiceEnabled} onChange={setVoiceEnabled} />
         <Row label={t("readAnswersAloud")} hint={t("readAnswersAloudHint")} checked={readAnswersAloud} onChange={setReadAnswersAloud} />
         <Row label={t("haptics")} hint={t("hapticsHint")} checked={haptics} onChange={setHaptics} />
         <Row label={t("highContrast")} hint={t("highContrastHint")} checked={highContrast} onChange={setHighContrast} />

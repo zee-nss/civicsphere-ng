@@ -25,4 +25,10 @@ describe("Easy mode wording", () => {
   it("preserves the exact Hausa report field wording", () => {
     expect(translate("ha", "descriptionLabel")).toBe("Taƙaitaccen bayani");
   });
+
+  it("uses the stronger report privacy hint in standard and Easy mode", () => {
+    const hint = "Describe what you saw at the place. Do not include names, phone numbers, or anyone's health or disability details.";
+    expect(translate("en", "descriptionHint")).toBe(hint);
+    expect(translate("en", "descriptionHint", true)).toBe(hint);
+  });
 });

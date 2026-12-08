@@ -23,3 +23,7 @@
 - [x] Add the Help me step-by-step guide as the first, default tab (taps or speech, confirmed matches only).
 
 - [x] Apply voice fallback update: 60-second requests, delayed notices, local transcript notes, translations and confirmation tests (68 tests pass; Ask and Help me checked at 360px with controlled fallback responses).
+
+- [x] Add About this app with responsible-AI, privacy and contact information, linked from More and the footer.
+- [x] Add one-time voice consent, a saved Voice setting, and stronger report privacy helpers with English-only keys.
+- [x] Test the new consent, settings, report wording and About route; verify the main flows in the browser (74 tests pass; phone-width preview checked).

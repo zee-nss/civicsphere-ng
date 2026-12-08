@@ -1,11 +1,23 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Mic } from "lucide-react";
 import { useAppSettings } from "@/lib/app-settings";
 import { useVoiceWait } from "@/hooks/use-voice-wait";
 
 const MAX_AUDIO_BYTES = 2 * 1024 * 1024;
 const MIME_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
+const VOICE_CONSENT_KEY = "civicsphere.voice-consent";
+type VoiceConsent = "accepted" | "declined" | null;
+
+function readVoiceConsent(): VoiceConsent {
+  try {
+    const value = localStorage.getItem(VOICE_CONSENT_KEY);
+    return value === "accepted" || value === "declined" ? value : null;
+  } catch {
+    return null;
+  }
+}
 
 interface HoldToTalkButtonProps {
   disabled: boolean;
@@ -17,11 +29,13 @@ interface HoldToTalkButtonProps {
 }
 
 export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError, autoFocus = false, processing = false }: HoldToTalkButtonProps) {
-  const { t } = useAppSettings();
+  const { t, voiceEnabled, setVoiceEnabled } = useAppSettings();
   const slow = useVoiceWait(processing);
   const hintId = useId();
   const [supported, setSupported] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [consent, setConsent] = useState<VoiceConsent>(null);
+  const [consentOpen, setConsentOpen] = useState(false);
   const held = useRef(false);
   const starting = useRef(false);
   const mounted = useRef(true);
@@ -29,10 +43,11 @@ export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError, au
   const stream = useRef<MediaStream | null>(null);
   const chunks = useRef<Blob[]>([]);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => { if (autoFocus && supported) buttonRef.current?.focus(); }, [autoFocus, supported]);
+  useEffect(() => { if (autoFocus && supported && voiceEnabled) buttonRef.current?.focus(); }, [autoFocus, supported, voiceEnabled]);
 
   useEffect(() => {
     mounted.current = true;
+    setConsent(readVoiceConsent());
     const ok = Boolean(navigator.mediaDevices && "MediaRecorder" in window);
     setSupported(ok);
     if (!ok) onUnavailable();
@@ -50,7 +65,11 @@ export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError, au
   };
 
   const start = async () => {
-    if (disabled || held.current || starting.current || recording) return;
+    if (disabled || !voiceEnabled || held.current || starting.current || recording) return;
+    if (consent === null) {
+      setConsentOpen(true);
+      return;
+    }
     held.current = true;
     starting.current = true;
     try {
@@ -97,9 +116,24 @@ export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError, au
     }
   };
 
+  const rememberConsent = (choice: Exclude<VoiceConsent, null>) => {
+    try {
+      localStorage.setItem(VOICE_CONSENT_KEY, choice);
+    } catch {
+      /* storage unavailable */
+    }
+    setConsent(choice);
+    setVoiceEnabled(choice === "accepted");
+    setConsentOpen(false);
+  };
+
   const pointerDown = (event: PointerEvent<HTMLButtonElement>) => {
     event.preventDefault();
-    if (disabled) return;
+    if (disabled || !voiceEnabled) return;
+    if (consent === null) {
+      setConsentOpen(true);
+      return;
+    }
     event.currentTarget.setPointerCapture(event.pointerId);
     void start();
   };
@@ -116,34 +150,52 @@ export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError, au
     }
   };
 
-
   return (
-    <div className="flex flex-col items-center gap-2 py-2">
-      <Button variant="unstyled"
-        ref={buttonRef}
-        type="button"
-        aria-label={recording ? t("listening") : t("holdToTalk")}
-        aria-pressed={recording}
-        aria-describedby={hintId}
-        disabled={disabled || !supported}
-        onPointerDown={pointerDown}
-        onPointerUp={stop}
-        onPointerCancel={stop}
-        onLostPointerCapture={stop}
-        onKeyDown={keyDown}
-        onKeyUp={keyUp}
-        onBlur={stop}
-        onContextMenu={(event) => event.preventDefault()}
-        className={`flex size-28 touch-none select-none items-center justify-center rounded-full border-4 border-primary disabled:opacity-60 ${recording ? "animate-pulse bg-accent text-accent-foreground" : "bg-primary text-primary-foreground"}`}
-      >
-        <Mic aria-hidden className="size-12 shrink-0" />
-      </Button>
-      <p aria-hidden className="text-center text-lg font-bold">{recording ? t("listening") : t("holdToTalk")}</p>
-      <p id={hintId} className="text-center text-sm text-muted-foreground">{t("holdToTalkHint")}</p>
-      {slow && <p role="status" className="text-center text-sm text-muted-foreground">{t("voiceSlow")}</p>}
-      <p role="status" aria-live="polite" className={`min-h-7 text-center font-bold ${recording ? "animate-pulse text-primary" : ""}`}>
-        {recording ? t("listening") : ""}
-      </p>
-    </div>
+    <>
+      <div className="flex flex-col items-center gap-2 py-2">
+        <Button variant="unstyled"
+          ref={buttonRef}
+          type="button"
+          aria-label={recording ? t("listening") : t("holdToTalk")}
+          aria-pressed={recording}
+          aria-describedby={hintId}
+          disabled={disabled || !supported || !voiceEnabled}
+          onPointerDown={pointerDown}
+          onPointerUp={stop}
+          onPointerCancel={stop}
+          onLostPointerCapture={stop}
+          onKeyDown={keyDown}
+          onKeyUp={keyUp}
+          onBlur={stop}
+          onContextMenu={(event) => event.preventDefault()}
+          className={`flex size-28 touch-none select-none items-center justify-center rounded-full border-4 border-primary disabled:opacity-60 ${recording ? "animate-pulse bg-accent text-accent-foreground" : "bg-primary text-primary-foreground"}`}
+        >
+          <Mic aria-hidden className="size-12 shrink-0" />
+        </Button>
+        <p aria-hidden className="text-center text-lg font-bold">{recording ? t("listening") : t("holdToTalk")}</p>
+        <p id={hintId} className="text-center text-sm text-muted-foreground">{t("holdToTalkHint")}</p>
+        {slow && <p role="status" className="text-center text-sm text-muted-foreground">{t("voiceSlow")}</p>}
+        <p role="status" aria-live="polite" className={`min-h-7 text-center font-bold ${recording ? "animate-pulse text-primary" : ""}`}>
+          {recording ? t("listening") : ""}
+        </p>
+      </div>
+
+      <Dialog open={consentOpen} onOpenChange={setConsentOpen}>
+        <DialogContent className="max-w-md rounded-2xl border-2 border-border bg-card">
+          <DialogHeader>
+            <DialogTitle className="pr-10 text-2xl leading-tight">{t("voiceConsentTitle")}</DialogTitle>
+            <DialogDescription className="pt-2 text-base text-foreground">{t("voiceConsentText")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-3 sm:space-x-0">
+            <Button type="button" variant="outline" onClick={() => rememberConsent("declined")} className="min-h-14 w-full whitespace-normal px-4 py-3 text-lg sm:w-auto">
+              {t("voiceConsentType")}
+            </Button>
+            <Button type="button" onClick={() => rememberConsent("accepted")} className="min-h-14 w-full whitespace-normal px-4 py-3 text-lg sm:w-auto">
+              {t("voiceConsentAccept")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

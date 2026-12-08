@@ -40,7 +40,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     else void navigate({ to: "/home" });
   };
   const showPageNav = pathname !== "/" && pathname !== "/home";
-  const MORE_PATHS = ["/more", "/unit", "/receipts", "/reviewer", "/settings"];
+  const MORE_PATHS = ["/more", "/unit", "/receipts", "/reviewer", "/settings", "/about"];
   const visibleTabs = easyMode ? TABS.filter((tab) => tab.to === "/" || tab.to === "/ask" || tab.to === "/report") : TABS;
 
   useEffect(() => {
@@ -114,7 +114,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       </main>
 
       <footer className="border-t border-border bg-muted px-4 py-4 pb-[calc(7rem_+_env(safe-area-inset-bottom))] text-center text-sm text-muted-foreground">
-        <p className="mx-auto max-w-3xl">{t("footerNotice")}</p>
+        <div className="mx-auto flex max-w-3xl flex-col items-center justify-center gap-2 sm:flex-row">
+          <p>{t("footerNotice")}</p>
+          <Link to="/about" className="inline-flex min-h-14 shrink-0 items-center rounded-lg px-3 font-semibold text-primary underline">{t("aboutTitle")}</Link>
+        </div>
         <div className="mx-auto mt-3 flex max-w-3xl flex-col items-center justify-center gap-2 border-t border-border pt-3 sm:flex-row">
           <span>{t("builtBy")}</span>
           <img src={teamLogo.url} alt={t("teamName")} width={1032} height={378} className="w-32" loading="lazy" />

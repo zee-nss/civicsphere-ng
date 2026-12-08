@@ -1,10 +1,10 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { translate } from "@/lib/i18n";
+import { translateUi, type UiMessageKey } from "@/lib/ui-messages";
 import { ReportScreen } from "@/components/report/ReportScreen";
 
 const state = vi.hoisted(() => ({ unit: "SIM-00001", enqueue: vi.fn().mockResolvedValue({}) }));
-vi.mock("@/lib/app-settings", () => ({ useAppSettings: () => ({ selectedUnitId: state.unit, t: (key: Parameters<typeof translate>[1]) => translate("en", key) }) }));
+vi.mock("@/lib/app-settings", () => ({ useAppSettings: () => ({ selectedUnitId: state.unit, t: (key: UiMessageKey) => translateUi("en", key) }) }));
 vi.mock("@/hooks/use-report-queue", () => ({ useReportQueue: () => ({ ops: [], receipts: [], syncing: false, lastError: false }) }));
 vi.mock("@/lib/report-queue", () => ({ enqueueReport: state.enqueue, discardOp: vi.fn(), syncNow: vi.fn() }));
 vi.mock("@tanstack/react-router", () => ({ Link: ({ children }: { children: React.ReactNode }) => <span>{children}</span> }));
@@ -35,5 +35,12 @@ describe("report submission rules", () => {
     render(<ReportScreen />);
     submit("x".repeat(1001));
     expect(state.enqueue).not.toHaveBeenCalled();
+  });
+  it("shows the venue-barrier helper only for Hard to access reports", () => {
+    render(<ReportScreen />);
+    expect(screen.getByText("Describe what you saw at the place. Do not include names, phone numbers, or anyone's health or disability details.")).toBeVisible();
+    expect(screen.queryByText("Describe the barrier at the venue, for example no ramp or steps only.")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("What happened?"), { target: { value: "accessibility_barrier" } });
+    expect(screen.getByText("Describe the barrier at the venue, for example no ramp or steps only.")).toBeVisible();
   });
 });

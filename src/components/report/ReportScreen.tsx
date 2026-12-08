@@ -87,8 +87,9 @@ export function ReportScreen() {
           <label htmlFor={ids.desc} className="block text-lg font-semibold">{t("descriptionLabel")}</label>
           <p id={`${ids.desc}-hint`} className="text-muted-foreground">{t("descriptionHint")}</p>
           <textarea id={ids.desc} required rows={4} maxLength={MAX} value={description} onChange={(e) => setDescription(e.target.value)}
-            aria-describedby={`${ids.desc}-hint ${ids.desc}-count`}
+            aria-describedby={`${ids.desc}-hint ${category === "accessibility_barrier" ? `${ids.desc}-accessibility-hint ` : ""}${ids.desc}-count`}
             className="block w-full rounded-xl border-2 border-input bg-background p-4 text-lg" />
+          {category === "accessibility_barrier" && <p id={`${ids.desc}-accessibility-hint`} className="text-muted-foreground">{t("accessibilityBarrierHint")}</p>}
           <p id={`${ids.desc}-count`} className="text-right text-sm text-muted-foreground">{MAX - description.length} {t("charsLeft")}</p>
         </div>
 
