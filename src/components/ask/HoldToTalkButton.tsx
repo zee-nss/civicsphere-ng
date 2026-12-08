@@ -129,11 +129,11 @@ export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError, au
         onKeyUp={keyUp}
         onBlur={stop}
         onContextMenu={(event) => event.preventDefault()}
-        className={`flex size-24 touch-none select-none flex-col items-center justify-center rounded-full border-4 border-primary px-2 text-center text-sm font-bold shadow-lg disabled:opacity-60 ${recording ? "animate-pulse bg-accent text-accent-foreground" : "bg-primary text-primary-foreground"}`}
+        className={`flex size-28 touch-none select-none items-center justify-center rounded-full border-4 border-primary disabled:opacity-60 ${recording ? "animate-pulse bg-accent text-accent-foreground" : "bg-primary text-primary-foreground"}`}
       >
-        <Mic aria-hidden className="mb-1 size-8 shrink-0" />
-        {recording ? t("listening") : t("holdToTalk")}
+        <Mic aria-hidden className="size-12 shrink-0" />
       </button>
+      <p aria-hidden className="text-center text-lg font-bold">{recording ? t("listening") : t("holdToTalk")}</p>
       <p id="hold-to-talk-hint" className="text-center text-sm text-muted-foreground">{t("holdToTalkHint")}</p>
       <p role="status" aria-live="polite" className={`min-h-7 text-center font-bold ${recording ? "animate-pulse text-primary" : ""}`}>
         {recording ? t("listening") : ""}

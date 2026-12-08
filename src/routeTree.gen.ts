@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AskRouteImport } from './routes/ask'
 import { Route as HomeRouteImport } from './routes/home'
+import { Route as MoreRouteImport } from './routes/more'
 import { Route as ReceiptsRouteImport } from './routes/receipts'
 import { Route as ReportRouteImport } from './routes/report'
 import { Route as ReviewerRouteImport } from './routes/reviewer'
@@ -32,6 +33,11 @@ const AskRoute = AskRouteImport.update({
 const HomeRoute = HomeRouteImport.update({
   id: '/home',
   path: '/home',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MoreRoute = MoreRouteImport.update({
+  id: '/more',
+  path: '/more',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReceiptsRoute = ReceiptsRouteImport.update({
@@ -69,6 +75,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ask': typeof AskRoute
   '/home': typeof HomeRoute
+  '/more': typeof MoreRoute
   '/receipts': typeof ReceiptsRoute
   '/report': typeof ReportRoute
   '/reviewer': typeof ReviewerRoute
@@ -80,6 +87,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ask': typeof AskRoute
   '/home': typeof HomeRoute
+  '/more': typeof MoreRoute
   '/receipts': typeof ReceiptsRoute
   '/report': typeof ReportRoute
   '/reviewer': typeof ReviewerRoute
@@ -92,6 +100,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/ask': typeof AskRoute
   '/home': typeof HomeRoute
+  '/more': typeof MoreRoute
   '/receipts': typeof ReceiptsRoute
   '/report': typeof ReportRoute
   '/reviewer': typeof ReviewerRoute
@@ -105,6 +114,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ask'
     | '/home'
+    | '/more'
     | '/receipts'
     | '/report'
     | '/reviewer'
@@ -116,6 +126,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ask'
     | '/home'
+    | '/more'
     | '/receipts'
     | '/report'
     | '/reviewer'
@@ -127,6 +138,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ask'
     | '/home'
+    | '/more'
     | '/receipts'
     | '/report'
     | '/reviewer'
@@ -139,6 +151,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AskRoute: typeof AskRoute
   HomeRoute: typeof HomeRoute
+  MoreRoute: typeof MoreRoute
   ReceiptsRoute: typeof ReceiptsRoute
   ReportRoute: typeof ReportRoute
   ReviewerRoute: typeof ReviewerRoute
@@ -168,6 +181,13 @@ declare module '@tanstack/react-router' {
       path: '/home'
       fullPath: '/home'
       preLoaderRoute: typeof HomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/more': {
+      id: '/more'
+      path: '/more'
+      fullPath: '/more'
+      preLoaderRoute: typeof MoreRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/receipts': {
@@ -219,6 +239,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AskRoute: AskRoute,
   HomeRoute: HomeRoute,
+  MoreRoute: MoreRoute,
   ReceiptsRoute: ReceiptsRoute,
   ReportRoute: ReportRoute,
   ReviewerRoute: ReviewerRoute,

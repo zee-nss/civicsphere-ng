@@ -4,10 +4,11 @@
 - Admin X-API-Key is kept in memory only (setAdminKey), never in storage. Why: API contract requirement.
 - Service worker: vite-plugin-pwa generateSW, registered only via src/lib/pwa.ts which refuses dev/preview/iframe hosts. Why: stale caches in previews.
 - Language and a11y prefs (high contrast `html.hc`, large text `html.lt`) live in AppSettingsProvider + localStorage.
-- Touch targets ≥48px (`tap-target` utility); colors only via semantic tokens in src/styles.css.
+- Touch targets ≥56px (`tap-target` + unlayered overrides in src/styles.css); type scale, thin borders and 65ch lines are set globally there; colors only via semantic tokens. Why: one visual system without touching each screen.
 - Selected polling unit (`selectedUnitId` in AppSettingsProvider) is memory-only; Ask sends it as pu_id. Recent Ask questions are memory-only (module store, max 5).
 - Reports: saved to IndexedDB (src/lib/report-queue.ts) before any network call; sync rules are pure in src/lib/sync-logic.ts (tested). Rejected ops are kept, never auto-deleted. Why: never lose data.
 - Receipt/delete-code pairs are persisted atomically with sync results; report deletion uses the shared API client and marks the saved receipt deleted only after success. Why: retain deletion credentials and avoid hiding failed deletions.
 - Help me guide (src/components/help) uses only fixed i18n wording; speech is matched by pure src/lib/help-match.ts and always needs a tap to confirm. Why: never generate or auto-pick answers.
 - "/" is the Help me guide; the marketing home page lives at /home. Why: Help me is the default screen.
 - Reviewer sections are tabs (Queue, Reports, Result checks, Shield); Reports lives in src/components/reviewer/ReportsSection.tsx and requires a note for "confirmed". Why: report notes are shown publicly on receipts.
+- Bottom nav is Help me, Ask, Report, Rumours, More; /more links My place to vote, Track my report, Reviewer, Settings. Why: max five tabs.

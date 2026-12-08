@@ -29,14 +29,36 @@
  * 2. Register it in @theme inline as --color-<name>: var(--<name>)
  */
 
+/* Type scale: body 20px, headings 28–36px. */
+@theme {
+  --text-xs: 1rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 1.125rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1.25rem;
+  --text-base--line-height: 1.55;
+  --text-lg: 1.375rem;
+  --text-lg--line-height: 1.5;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 1.4;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 1.3;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 1.25;
+  --text-4xl: 2.25rem;
+  --text-4xl--line-height: 1.2;
+  --text-5xl: 2.25rem;
+  --text-5xl--line-height: 1.2;
+}
+
 @theme inline {
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Noto Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Noto Sans", ui-sans-serif, system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-2xl: calc(var(--radius) + 4px);
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
   --color-background: var(--background);
@@ -84,48 +106,48 @@
 }
 
 :root {
-  --radius: 0.75rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.2 0.02 160);
+  --radius: 0.75rem; /* rounded-xl = 16px card corners */
+  --background: oklch(0.98 0.01 87.5); /* #FBF8F1 warm cream */
+  --foreground: oklch(0.218 0 0); /* #1A1A1A */
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.02 160);
+  --card-foreground: oklch(0.218 0 0);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.02 160);
-  --primary: oklch(0.46 0.12 152); /* #0B6B3A */
+  --popover-foreground: oklch(0.218 0 0);
+  --primary: oklch(0.465 0.114 153.7); /* #0B6B3A */
   --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.95 0.025 152);
-  --secondary-foreground: oklch(0.3 0.09 152);
-  --muted: oklch(0.97 0.01 152);
-  --muted-foreground: oklch(0.4 0.02 160);
-  --accent: oklch(0.8 0.16 75); /* amber */
-  --accent-foreground: oklch(0.22 0.04 60);
-  --destructive: oklch(0.5 0.2 27);
+  --secondary: oklch(0.946 0.014 155.6); /* #E6F0E9 */
+  --secondary-foreground: oklch(0.38 0.1 153.7);
+  --muted: oklch(0.955 0.012 87.5);
+  --muted-foreground: oklch(0.41 0.011 84.6); /* #4D4A44, 8:1 on cream */
+  --accent: oklch(0.75 0.155 80.4); /* #E0A100 amber, highlights only */
+  --accent-foreground: oklch(0.218 0 0);
+  --destructive: oklch(0.5 0.182 29.5);
   --destructive-foreground: oklch(1 0 0);
-  --warning: oklch(0.95 0.07 85);
-  --warning-foreground: oklch(0.3 0.07 60);
-  --warning-border: oklch(0.75 0.15 75);
-  --info: oklch(0.95 0.04 240);
-  --info-foreground: oklch(0.3 0.1 250);
-  --info-border: oklch(0.6 0.13 250);
-  --danger: oklch(0.95 0.04 25);
-  --danger-foreground: oklch(0.35 0.14 27);
-  --danger-border: oklch(0.55 0.2 27);
-  --border: oklch(0.88 0.015 152);
-  --input: oklch(0.8 0.02 152);
-  --ring: oklch(0.46 0.12 152);
-  --chart-1: oklch(0.46 0.12 152);
-  --chart-2: oklch(0.8 0.16 75);
+  --warning: oklch(0.96 0.041 88.8);
+  --warning-foreground: oklch(0.36 0.08 70);
+  --warning-border: oklch(0.75 0.155 80.4);
+  --info: oklch(0.95 0.03 250);
+  --info-foreground: oklch(0.35 0.1 255);
+  --info-border: oklch(0.423 0.111 255.1);
+  --danger: oklch(0.96 0.03 25);
+  --danger-foreground: oklch(0.42 0.16 29.5);
+  --danger-border: oklch(0.5 0.182 29.5);
+  --border: oklch(0.88 0.015 85);
+  --input: oklch(0.615 0.019 84.6); /* #8A8478, 3.5:1 on cream */
+  --ring: oklch(0.465 0.114 153.7);
+  --chart-1: oklch(0.465 0.114 153.7);
+  --chart-2: oklch(0.75 0.155 80.4);
   --chart-3: oklch(0.6 0.1 152);
-  --chart-4: oklch(0.4 0.02 160);
+  --chart-4: oklch(0.41 0.011 84.6);
   --chart-5: oklch(0.7 0.12 60);
-  --sidebar: oklch(0.97 0.01 152);
-  --sidebar-foreground: oklch(0.2 0.02 160);
-  --sidebar-primary: oklch(0.46 0.12 152);
+  --sidebar: oklch(0.98 0.01 87.5);
+  --sidebar-foreground: oklch(0.218 0 0);
+  --sidebar-primary: oklch(0.465 0.114 153.7);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.95 0.025 152);
-  --sidebar-accent-foreground: oklch(0.3 0.09 152);
-  --sidebar-border: oklch(0.88 0.015 152);
-  --sidebar-ring: oklch(0.46 0.12 152);
+  --sidebar-accent: oklch(0.946 0.014 155.6);
+  --sidebar-accent-foreground: oklch(0.38 0.1 153.7);
+  --sidebar-border: oklch(0.88 0.015 85);
+  --sidebar-ring: oklch(0.465 0.114 153.7);
 }
 
 /* High-contrast mode (Settings toggle) */
@@ -206,6 +228,9 @@ html.easy {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.55;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -213,9 +238,23 @@ html.easy {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 3rem;
-  min-width: 3rem;
+  min-height: 3.5rem;
+  min-width: 3.5rem;
 }
+
+/* Visual system overrides (unlayered, so they win over utilities). */
+/* Minimum touch target 56px. */
+.min-h-12 { min-height: 3.5rem; }
+:where(button, select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"])) { min-height: 3.5rem; }
+/* One thin border on cards; high contrast keeps thicker borders. */
+html:not(.hc) .border-2 { border-width: 1px; }
+/* No heavy shadows. */
+.shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl { box-shadow: 0 1px 2px color-mix(in oklab, var(--foreground) 8%, transparent); }
+/* Readable line length. */
+main :where(p, li, label, dd) { max-width: 65ch; }
+/* No sideways scrolling at 200% zoom. */
+html, body { max-width: 100%; overflow-x: clip; }
+main img { max-width: 100%; height: auto; }
 
 :focus-visible {
   outline: 3px solid var(--ring);

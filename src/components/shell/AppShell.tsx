@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ClipboardCheck, HandHelping, House, Wifi, WifiOff, Languages, MapPin, Megaphone, MessageCircleQuestion, SearchCheck, Settings } from "lucide-react";
+import { Ellipsis, HandHelping, House, Wifi, WifiOff, Languages, Megaphone, MessageCircleQuestion, SearchCheck, Settings } from "lucide-react";
 import { useAppSettings } from "@/lib/app-settings";
 import { LANGUAGES, type MessageKey } from "@/lib/i18n";
 import { registerServiceWorker } from "@/lib/pwa";
@@ -14,10 +14,9 @@ import { ApiErrorBanner } from "./ApiErrorBanner";
 const TABS = [
   { to: "/", label: "tabHelp", icon: HandHelping },
   { to: "/ask", label: "tabAsk", icon: MessageCircleQuestion },
-  { to: "/unit", label: "tabUnit", icon: MapPin },
   { to: "/report", label: "tabReport", icon: Megaphone },
   { to: "/rumours", label: "tabRumours", icon: SearchCheck },
-  { to: "/reviewer", label: "tabReviewer", icon: ClipboardCheck },
+  { to: "/more", label: "tabMore", icon: Ellipsis },
 ] as const satisfies readonly { to: string; label: MessageKey; icon: unknown }[];
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -27,6 +26,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const showFirstLaunch = ready && !hasChosenLang;
   const online = useOnline();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const MORE_PATHS = ["/more", "/unit", "/receipts", "/reviewer", "/settings"];
   const visibleTabs = easyMode ? TABS.filter((tab) => tab.to === "/" || tab.to === "/ask" || tab.to === "/report") : TABS;
 
   useEffect(() => {
@@ -98,7 +98,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </footer>
 
       <nav aria-label={t("mainNav")} className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-border bg-background pb-[env(safe-area-inset-bottom)]">
-        <ul className={`mx-auto grid max-w-3xl ${easyMode ? "grid-cols-3" : "grid-cols-6"}`}>
+        <ul className={`mx-auto grid max-w-3xl ${easyMode ? "grid-cols-3" : "grid-cols-5"}`}>
           {visibleTabs.map(({ to, label, icon: Icon }) => (
             <li key={to}>
               <Link
@@ -106,14 +106,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 activeOptions={{ exact: true }}
                 className="group flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-xs font-semibold text-muted-foreground data-[status=active]:text-primary"
               >
-                {({ isActive }) => (
+                {({ isActive: exact }) => { const isActive = exact || (to === "/more" && MORE_PATHS.includes(pathname)); return (
                   <>
                     <span className={`flex h-8 w-14 items-center justify-center rounded-full ${isActive ? "bg-accent text-accent-foreground" : ""}`}>
                       <Icon aria-hidden className="size-6" />
                     </span>
-                    <span className="text-center leading-tight">{t(label)}</span>
+                    <span className={`text-center text-sm leading-tight ${isActive ? "font-bold text-primary" : ""}`}>{t(label)}</span>
                   </>
-                )}
+                ); }}
               </Link>
             </li>
           ))}
