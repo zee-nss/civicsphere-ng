@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   ExternalLink,
+  HandHelping,
   Languages,
   MapPin,
   Megaphone,
@@ -30,46 +31,36 @@ export function HomeScreen() {
 
   return (
     <div className="space-y-8 pb-4 sm:space-y-10">
-      <section aria-labelledby="home-title" className="relative isolate overflow-hidden rounded-3xl bg-primary text-primary-foreground">
-        <div className="grid gap-8 p-4 min-[380px]:p-6 sm:p-8 md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] md:items-center">
-          <div>
-            <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-primary-foreground/30 bg-primary-foreground/10 px-3 py-1.5 text-sm font-bold">
-              <ShieldCheck aria-hidden className="size-4" />
-              {t("homeEyebrow")}
-            </p>
-            <h1 id="home-title" className="wrap-anywhere font-display text-2xl font-extrabold leading-[1.08] tracking-tight min-[380px]:text-3xl sm:text-5xl">
-              {t("homeTitle")}
-              <span className="mt-1 block text-primary-foreground">{t("homeTitleAccent")}</span>
-            </h1>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-primary-foreground">{t("homeIntro")}</p>
-            <div className="mt-7 grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
-              <Link to="/ask" className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-center text-lg font-bold text-accent-foreground transition-transform hover:-translate-y-0.5">
-                <MessageCircleQuestion aria-hidden className="size-6 shrink-0" />
-                {t("homePrimaryCta")}
-              </Link>
-              <Link to="/unit" className="flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-primary-foreground/50 px-5 text-center text-lg font-bold text-primary-foreground transition-colors hover:bg-primary-foreground/10">
-                <MapPin aria-hidden className="size-6 shrink-0" />
-                {t("homeSecondaryCta")}
-              </Link>
-            </div>
-          </div>
-
-          <div className="rounded-2xl bg-background p-5 text-foreground shadow-xl">
-            <div className="flex items-center gap-3">
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
-                <Languages aria-hidden className="size-6" />
-              </span>
-              <h2 className="text-xl font-bold">{t("homeStartTitle")}</h2>
-            </div>
-            <ol className="mt-5 space-y-4">
-              {(["homeStepOne", "homeStepTwo", "homeStepThree"] as const).map((key, index) => (
-                <li key={key} className="flex items-start gap-3">
-                  <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-bold text-secondary-foreground">{index + 1}</span>
-                  <span className="pt-0.5 font-medium">{t(key)}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
+      <section aria-labelledby="home-title" className="rounded-3xl border border-border bg-card p-5 sm:p-8">
+        <p className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1.5 text-sm font-bold text-secondary-foreground">
+          <ShieldCheck aria-hidden className="size-4" />
+          {t("homeEyebrow")}
+        </p>
+        <h1 id="home-title" className="mt-5 font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">
+          {t("homeTitle")} <span className="text-primary">{t("homeTitleAccent")}</span>
+        </h1>
+        <p className="mt-4 max-w-xl text-lg text-muted-foreground">{t("homeIntro")}</p>
+        <Link to="/ask" className="mt-6 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-2xl border-2 border-primary bg-background p-3 text-left hover:bg-secondary/40 sm:flex">
+          <MessageCircleQuestion aria-hidden className="size-6 shrink-0 text-primary" />
+          <span className="min-w-0 flex-1 font-semibold text-muted-foreground">{t("starter1")}</span>
+          <span className="col-span-2 inline-flex min-h-12 shrink-0 items-center justify-center gap-1 rounded-xl bg-primary px-4 font-bold text-primary-foreground">
+            {t("homePrimaryCta")}<ArrowRight aria-hidden className="size-5" />
+          </span>
+        </Link>
+        <ul className="mt-4 flex flex-wrap gap-2">
+          {(["starter2", "starter3", "starter4"] as const).map((key) => (
+            <li key={key}>
+              <Link to="/ask" className="tap-target rounded-full border border-border bg-background px-4 text-base font-medium hover:border-primary">{t(key)}</Link>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link to="/" className="tap-target gap-2 rounded-xl bg-accent px-5 font-bold text-accent-foreground">
+            <HandHelping aria-hidden className="size-6" />{t("tabHelp")}
+          </Link>
+          <Link to="/unit" className="tap-target gap-2 rounded-xl border border-border px-5 font-bold hover:border-primary">
+            <MapPin aria-hidden className="size-6 text-primary" />{t("homeSecondaryCta")}
+          </Link>
         </div>
       </section>
 
@@ -94,7 +85,7 @@ export function HomeScreen() {
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           {ACTIONS.map(({ to, title, description, icon: Icon }) => (
-            <Link key={to} to={to} className="group flex min-h-44 flex-col rounded-2xl border-2 border-border bg-card p-5 transition-colors hover:border-primary hover:bg-secondary/40">
+            <Link key={to} to={to} className="group flex min-h-44 flex-col rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary hover:bg-secondary/40">
               <div className="flex items-start justify-between gap-4">
                 <span className="flex size-12 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
                   <Icon aria-hidden className="size-6" />
@@ -106,7 +97,7 @@ export function HomeScreen() {
             </Link>
           ))}
         </div>
-        <Link to="/reviewer" className="group mt-4 flex min-h-20 items-center gap-4 rounded-2xl border-2 border-border bg-muted p-5 transition-colors hover:border-primary">
+        <Link to="/reviewer" className="group mt-4 flex min-h-20 items-center gap-4 rounded-2xl border border-border bg-muted p-5 transition-colors hover:border-primary">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-background text-primary">
             <ClipboardCheck aria-hidden className="size-6" />
           </span>
@@ -119,19 +110,19 @@ export function HomeScreen() {
       </section>
 
       <nav aria-label={t("homeMoreNav")} className="grid gap-3 sm:grid-cols-2">
-        <Link to="/receipts" className="flex min-h-14 items-center gap-3 rounded-xl border-2 border-border bg-card px-4 font-semibold transition-colors hover:border-primary">
+        <Link to="/receipts" className="flex min-h-14 items-center gap-3 rounded-xl border border-border bg-card px-4 font-semibold transition-colors hover:border-primary">
           <Receipt aria-hidden className="size-6 text-primary" />
           <span className="flex-1">{t("viewReceipts")}</span>
           <ArrowRight aria-hidden className="size-5 text-primary" />
         </Link>
-        <Link to="/settings" className="flex min-h-14 items-center gap-3 rounded-xl border-2 border-border bg-card px-4 font-semibold transition-colors hover:border-primary">
+        <Link to="/settings" className="flex min-h-14 items-center gap-3 rounded-xl border border-border bg-card px-4 font-semibold transition-colors hover:border-primary">
           <Settings aria-hidden className="size-6 text-primary" />
           <span className="flex-1">{t("homeSettingsCta")}</span>
           <ArrowRight aria-hidden className="size-5 text-primary" />
         </Link>
       </nav>
 
-      <section aria-labelledby="official-title" className="rounded-2xl border-2 border-border bg-muted p-5 sm:p-6">
+      <section aria-labelledby="official-title" className="rounded-2xl border border-border bg-muted p-5 sm:p-6">
         <h2 id="official-title" className="text-xl font-bold">{t("homeOfficialTitle")}</h2>
         <p className="mt-2 text-muted-foreground">{t("homeOfficialText")}</p>
         <a href="https://cvr.inecnigeria.org" target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-12 items-center gap-2 rounded-xl border-2 border-primary px-4 font-bold text-primary">
@@ -139,7 +130,7 @@ export function HomeScreen() {
         </a>
       </section>
 
-      <section aria-labelledby="team-title" className="flex flex-col items-center gap-5 rounded-3xl border-2 border-border bg-card p-6 text-center sm:flex-row sm:text-left">
+      <section aria-labelledby="team-title" className="flex flex-col items-center gap-5 rounded-3xl border border-border bg-card p-6 text-center sm:flex-row sm:text-left">
         <img src={teamLogo.url} alt={t("teamLogoAlt")} width={1032} height={378} className="w-56 max-w-full shrink-0" loading="lazy" />
         <div>
           <p className="text-sm font-bold uppercase tracking-widest text-primary">{t("homeTeamKicker")}</p>

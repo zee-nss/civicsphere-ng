@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useRouterState } from "@tanstack/react-router";
-import { Ellipsis, HandHelping, House, Wifi, WifiOff, Languages, Megaphone, MessageCircleQuestion, SearchCheck, Settings } from "lucide-react";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { ArrowLeft, Ellipsis, HandHelping, House, Wifi, WifiOff, Languages, Megaphone, MessageCircleQuestion, SearchCheck, Settings } from "lucide-react";
 import { useAppSettings } from "@/lib/app-settings";
 import { LANGUAGES, type MessageKey } from "@/lib/i18n";
 import { registerServiceWorker } from "@/lib/pwa";
@@ -34,6 +34,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     previousPath.current = pathname;
     mainRef.current?.focus();
   }, [pathname]);
+  const navigate = useNavigate();
+  const goBack = () => {
+    if (typeof window !== "undefined" && window.history.length > 1) window.history.back();
+    else void navigate({ to: "/home" });
+  };
+  const showPageNav = pathname !== "/" && pathname !== "/home";
   const MORE_PATHS = ["/more", "/unit", "/receipts", "/reviewer", "/settings"];
   const visibleTabs = easyMode ? TABS.filter((tab) => tab.to === "/" || tab.to === "/ask" || tab.to === "/report") : TABS;
 
@@ -48,7 +54,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {t("skipToContent")}
       </a>
 
-      <header className="sticky top-0 z-30 border-b-2 border-border bg-background">
+      <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 px-3 py-2">
           <Link to="/home" aria-label={t("home")} className="flex min-h-12 min-w-14 items-center gap-2 rounded-lg">
             <img src={logoEmblem.url} alt="" width={40} height={40} className="size-10 shrink-0" />
@@ -94,11 +100,20 @@ export function AppShell({ children }: { children: ReactNode }) {
         {!online && <p role="status" className="mx-auto max-w-3xl bg-warning px-4 py-2 text-sm text-warning-foreground">{t("offlineShell")}</p>}
       </header>
 
+      {showPageNav && (
+        <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-2 px-4 pt-4">
+          <Button variant="unstyled" type="button" onClick={goBack} className="tap-target gap-2 rounded-full border border-border bg-card px-4 font-semibold text-foreground hover:border-primary">
+            <ArrowLeft aria-hidden className="size-5" />
+            <span>{t("helpBack")}</span>
+          </Button>
+        </div>
+      )}
+
       <main ref={mainRef} id="main" tabIndex={-1} className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 outline-hidden">
         {children}
       </main>
 
-      <footer className="border-t-2 border-border bg-muted px-4 py-4 pb-[calc(7rem_+_env(safe-area-inset-bottom))] text-center text-sm text-muted-foreground">
+      <footer className="border-t border-border bg-muted px-4 py-4 pb-[calc(7rem_+_env(safe-area-inset-bottom))] text-center text-sm text-muted-foreground">
         <p className="mx-auto max-w-3xl">{t("footerNotice")}</p>
         <div className="mx-auto mt-3 flex max-w-3xl flex-col items-center justify-center gap-2 border-t border-border pt-3 sm:flex-row">
           <span>{t("builtBy")}</span>
@@ -107,7 +122,17 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Link to="/demo" className="tap-target mt-2 rounded-lg px-3 text-sm underline">{t("demoTitle")}</Link>
       </footer>
 
-      <nav aria-label={t("mainNav")} className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-border bg-background pb-[env(safe-area-inset-bottom)]">
+      {pathname !== "/" && (
+        <Link
+          to="/"
+          className="fixed bottom-[calc(5.5rem_+_env(safe-area-inset-bottom))] right-4 z-40 flex min-h-14 items-center gap-2 rounded-full bg-primary px-5 font-bold text-primary-foreground shadow-md ring-4 ring-background hover:bg-primary/90 motion-safe:transition-colors"
+        >
+          <HandHelping aria-hidden className="size-6 shrink-0" />
+          <span>{t("tabHelp")}</span>
+        </Link>
+      )}
+
+      <nav aria-label={t("mainNav")} className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background pb-[env(safe-area-inset-bottom)]">
         <ul className={`mx-auto grid max-w-3xl ${easyMode ? "grid-cols-3" : "grid-cols-5"}`}>
           {visibleTabs.map(({ to, label, icon: Icon }) => (
             <li key={to}>
