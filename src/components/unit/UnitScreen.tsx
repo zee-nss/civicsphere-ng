@@ -68,6 +68,7 @@ function UnitCard({ unit, active, onSelect }: { unit: PollingUnit; active: boole
         <div className="min-w-0">
           <h3 className="text-xl font-bold">{unit.pu_id}</h3>
           <p className="text-lg">{unit.settlement}</p>
+          <p className="text-sm font-semibold text-muted-foreground">{t("simulatedData")}</p>
         </div>
         {active && (
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-3 py-1 text-sm font-bold text-primary-foreground">

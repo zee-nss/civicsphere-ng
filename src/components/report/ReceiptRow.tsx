@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 import { useAppSettings } from "@/lib/app-settings";
 import { deleteStoredReport, type StoredReceipt } from "@/lib/report-queue";
 import type { MessageKey } from "@/lib/i18n";
@@ -16,7 +16,7 @@ export function ReceiptRow({ r }: { r: StoredReceipt }) {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [failed, setFailed] = useState(false);
-  const q = useQuery({ queryKey: ["receipt", r.receipt], queryFn: () => api.receipt(r.receipt), retry: 1, enabled: !r.deleted });
+  const q = useQuery({ queryKey: ["receipt", r.receipt], queryFn: () => api.receipt(r.receipt), retry: false, enabled: !r.deleted });
   const idx = q.data ? STEPS.indexOf(q.data.status) : -1;
   const deleteCode = r.delete_code ?? code.trim();
 
@@ -57,8 +57,11 @@ export function ReceiptRow({ r }: { r: StoredReceipt }) {
           <label htmlFor={codeId} className="block font-semibold">{t("deleteCode")}</label>
           <input id={codeId} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" maxLength={20} className="min-h-12 w-full rounded-lg border-2 border-input bg-background px-3" />
         </div>}
-        {q.isPending && <p className="flex items-center gap-2"><Loader2 aria-hidden className="size-5 animate-spin" />{t("loading")}</p>}
-        {q.isError && <p className="text-muted-foreground">{t("statusUnknown")}</p>}
+        {q.isPending && q.isFetching && <p className="flex items-center gap-2"><Loader2 aria-hidden className="size-5 animate-spin" />{t("loading")}</p>}
+        {q.isError && !q.isFetching && (q.error instanceof ApiError && q.error.status === 404
+          ? <p role="status" className="text-muted-foreground">{t("receiptNotFound")}</p>
+          : <div className="space-y-2"><p className="text-muted-foreground">{t("statusUnknown")}</p>
+              <Button type="button" variant="outline" onClick={() => void q.refetch()} className="tap-target"><RefreshCw aria-hidden />{t("retry")}</Button></div>)}
         {q.data && <>
           <p className="sr-only">{t(`status_${q.data.status}` as MessageKey)}</p>
           <ol className="grid grid-cols-3 gap-2" aria-hidden>

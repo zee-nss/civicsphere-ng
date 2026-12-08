@@ -49,7 +49,7 @@ function kindForStatus(s: number): ApiErrorKind {
 
 type Query = Record<string, string | number | undefined>;
 
-interface ReqOpts { method?: "GET" | "POST"; body?: unknown; form?: FormData; query?: Query; admin?: boolean; silent?: boolean }
+interface ReqOpts { method?: "GET" | "POST"; body?: unknown; form?: FormData; query?: Query; admin?: boolean; silent?: boolean; timeoutMs?: number }
 
 async function request<R>(path: string, opts: ReqOpts = {}): Promise<R> {
   const url = new URL(`${API_BASE_URL}/v1${path}`);
@@ -66,6 +66,7 @@ async function request<R>(path: string, opts: ReqOpts = {}): Promise<R> {
       method: opts.method ?? "GET",
       headers,
       body: opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : null),
+      ...(opts.timeoutMs ? { signal: AbortSignal.timeout(opts.timeoutMs) } : {}),
     });
   } catch (cause) {
     const err = new ApiError("network", null, cause, "Network request failed");
@@ -122,7 +123,7 @@ export const api = {
   // Observe
   report: (body: T.ReportOperation) => request<T.ReportResponse>("/report", { method: "POST", body }),
   sync: (body: T.SyncRequest) => request<T.SyncResponse>("/sync", { method: "POST", body }),
-  receipt: (code: string) => request<T.ReceiptResponse>(`/receipt/${encodeURIComponent(code)}`),
+  receipt: (code: string) => request<T.ReceiptResponse>(`/receipt/${encodeURIComponent(code)}`, { silent: true, timeoutMs: 10_000 }),
   deleteReport: (body: T.DeleteReportRequest) => request<T.DeleteReportResponse>("/report/delete", { method: "POST", body }),
   observeSummary: () => request<T.ObserveSummary>("/observe/summary"),
 

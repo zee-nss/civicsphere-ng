@@ -28,7 +28,6 @@ export function AskScreen() {
   const [result, setResult] = useState<AskResponse | null>(null);
   const [voiceResult, setVoiceResult] = useState<VoiceAskResponse | null>(null);
   const [voiceConfirmed, setVoiceConfirmed] = useState(false);
-  const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [voiceError, setVoiceError] = useState<MessageKey | null>(null);
 
   const remember = (question: string) => {
@@ -59,13 +58,8 @@ export function AskScreen() {
       requestHaptic("success");
     },
     onError: (error) => {
-      if (isSttDisabled(error)) {
-        setVoiceEnabled(false);
-        setVoiceError(null);
-      } else {
-        setVoiceError("voiceFailed");
-        requestHaptic("error");
-      }
+      setVoiceError(isSttDisabled(error) ? "voiceUnavailable" : error instanceof ApiError && error.status === 422 ? "voiceUnclear" : "voiceFailed");
+      requestHaptic("error");
     },
   });
 
@@ -157,11 +151,11 @@ export function AskScreen() {
         </button>
       </form>
 
-      {voiceEnabled && (
+      {(
         <HoldToTalkButton
           disabled={busy}
           onAudio={onAudio}
-          onUnavailable={() => setVoiceEnabled(false)}
+          onUnavailable={() => setVoiceError("voiceUnavailable")}
           onError={(reason) => {
             setVoiceError(reason === "too_large" ? "voiceTooLarge" : "voiceFailed");
             requestHaptic("error");

@@ -3,7 +3,7 @@ import { ApiError } from "@/lib/api";
 import { isSttDisabled } from "@/components/ask/AskScreen";
 
 describe("voice availability", () => {
-  it("hides voice for a 503 stt_disabled response", () => {
+  it("recognises a 503 stt_disabled response", () => {
     const error = new ApiError("unavailable", 503, { detail: "stt_disabled" }, "Unavailable");
     expect(isSttDisabled(error)).toBe(true);
   });

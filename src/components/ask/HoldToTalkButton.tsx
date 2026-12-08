@@ -25,7 +25,9 @@ export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError }: 
 
   useEffect(() => {
     mounted.current = true;
-    setSupported(Boolean(navigator.mediaDevices && "MediaRecorder" in window));
+    const ok = Boolean(navigator.mediaDevices && "MediaRecorder" in window);
+    setSupported(ok);
+    if (!ok) onUnavailable();
     return () => {
       mounted.current = false;
       held.current = false;
@@ -106,7 +108,6 @@ export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError }: 
     }
   };
 
-  if (!supported) return null;
 
   return (
     <div className="flex flex-col items-center gap-2 py-2">
@@ -115,7 +116,7 @@ export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError }: 
         aria-label={recording ? t("listening") : t("holdToTalk")}
         aria-pressed={recording}
         aria-describedby="hold-to-talk-hint"
-        disabled={disabled}
+        disabled={disabled || !supported}
         onPointerDown={pointerDown}
         onPointerUp={stop}
         onPointerCancel={stop}
