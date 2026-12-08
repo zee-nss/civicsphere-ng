@@ -65,7 +65,7 @@ describe("Reviewer screen", () => {
     unlock();
 
     await screen.findByText("Voting cancellation claim");
-    fireEvent.click(screen.getByRole("tab", { name: "Shield" }));
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Shield" }), { button: 0, ctrlKey: false });
     await screen.findByText(/Chain intact/);
     await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(2));
     for (const call of fetchMock.mock.calls) {
@@ -95,7 +95,7 @@ describe("Reviewer screen", () => {
     }) : undefined);
     renderReviewer();
     unlock();
-    fireEvent.click(screen.getByRole("tab", { name: "Result checks" }));
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Result checks" }), { button: 0, ctrlKey: false });
 
     expect(await screen.findByText("A competitive local race may increase turnout.")).toBeVisible();
     expect(screen.getByText("A transcription error may explain the difference.")).toBeVisible();
@@ -116,7 +116,7 @@ describe("Reviewer screen", () => {
       });
       renderReviewer();
       unlock();
-      fireEvent.click(screen.getByRole("tab", { name: "Reports" }));
+      fireEvent.mouseDown(screen.getByRole("tab", { name: "Reports" }), { button: 0, ctrlKey: false });
       return fetchMock;
     };
     const resolveBody = (m: ReturnType<typeof installFetch>) => {

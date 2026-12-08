@@ -1,47 +1,30 @@
-import { useEffect, useRef } from "react";
-import { Check, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Check } from "lucide-react";
 import { LANGUAGES } from "@/lib/i18n";
 import { useAppSettings } from "@/lib/app-settings";
 import logoFull from "@/assets/civicsphere-logo-full.png.asset.json";
 
 export function LanguagePicker({ firstLaunch, onClose }: { firstLaunch: boolean; onClose: () => void }) {
   const { lang, setLang, t } = useAppSettings();
-  const ref = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const d = ref.current;
-    if (d && !d.open) d.showModal();
-  }, []);
-
+  const close = () => { if (firstLaunch) setLang(lang); onClose(); };
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby="lang-title"
-      onCancel={(e) => {
-        if (firstLaunch) e.preventDefault();
-        else onClose();
-      }}
-      className="m-0 h-dvh max-h-none w-full max-w-none bg-background p-0 text-foreground backdrop:bg-foreground/40 sm:m-auto sm:h-auto sm:max-w-md sm:rounded-2xl sm:border-2 sm:border-border"
-    >
-      <div className="flex min-h-full flex-col gap-6 p-6">
-        {!firstLaunch && (
-          <button type="button" onClick={onClose} aria-label={t("close")} className="tap-target ml-auto rounded-full">
-            <X aria-hidden className="size-6" />
-          </button>
-        )}
+    <Dialog open onOpenChange={(open) => { if (!open) close(); }}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto bg-background p-6 sm:max-w-md" aria-describedby="lang-description">
+        <div className="flex flex-col gap-6">
         {firstLaunch && (
           <img src={logoFull.url} alt="CivicSphere NG" className="mx-auto mt-4 w-48" fetchPriority="high" width={834} height={662} />
         )}
         <div>
-          <h2 id="lang-title" className="text-2xl font-bold">{t("chooseLanguage")}</h2>
-          <p className="mt-1 text-muted-foreground">{t("chooseLanguageHint")}</p>
+          <DialogTitle className="text-2xl font-bold">{t("chooseLanguage")}</DialogTitle>
+          <DialogDescription id="lang-description" className="mt-1 text-muted-foreground">{t("chooseLanguageHint")}</DialogDescription>
         </div>
         <ul className="grid gap-3">
           {LANGUAGES.map((l) => {
             const selected = l.code === lang && !firstLaunch;
             return (
               <li key={l.code}>
-                <button
+                <Button variant="unstyled"
                   type="button"
                   lang={l.code}
                   aria-pressed={selected}
@@ -53,12 +36,13 @@ export function LanguagePicker({ firstLaunch, onClose }: { firstLaunch: boolean;
                 >
                   <span>{l.native}</span>
                   {selected && <Check aria-hidden className="size-6" />}
-                </button>
+                </Button>
               </li>
             );
           })}
         </ul>
       </div>
-    </dialog>
+      </DialogContent>
+    </Dialog>
   );
 }

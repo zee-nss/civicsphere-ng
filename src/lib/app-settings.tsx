@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { isLang, translate, type Lang, type MessageKey } from "./i18n";
+import { isLang, type Lang } from "./i18n";
+import { translateUi, type UiMessageKey } from "./ui-messages";
 import { HAPTIC_EVENT, isHapticKind, vibrate } from "./haptics";
 
 const LANG_KEY = "civicsphere.lang";
@@ -28,7 +29,7 @@ interface SettingsValue {
   setReadAnswersAloud: (v: boolean) => void;
   haptics: boolean;
   setHaptics: (v: boolean) => void;
-  t: (key: MessageKey) => string;
+  t: (key: UiMessageKey) => string;
   /** Polling unit chosen in "My unit" (memory only). */
   selectedUnitId: string | null;
   setSelectedUnitId: (id: string | null) => void;
@@ -126,7 +127,7 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
       setReadAnswersAloud,
       haptics,
       setHaptics,
-      t: (key) => translate(lang, key, easyMode),
+      t: (key) => translateUi(lang, key, easyMode),
       selectedUnitId,
       setSelectedUnitId,
     }),
@@ -137,9 +138,9 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
 }
 
 /** For screens that may render outside the provider (root 404/error pages). */
-export function useOptionalT(): (key: MessageKey) => string {
+export function useOptionalT(): (key: UiMessageKey) => string {
   const v = useContext(Ctx);
-  return v ? v.t : (key) => translate("en", key);
+  return v ? v.t : (key) => translateUi("en", key);
 }
 
 export function useAppSettings() {

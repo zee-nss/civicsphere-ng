@@ -2,13 +2,14 @@ import { useId, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { Clock, ExternalLink, EyeOff, ShieldAlert, Loader2, MapPin, Receipt, RefreshCw, Send, Trash2, XCircle } from "lucide-react";
 import { useAppSettings } from "@/lib/app-settings";
-import { discardOp, enqueueReport, syncNow } from "@/lib/report-queue";
+import { discardOp, enqueueReport, loadSavedReports, syncNow } from "@/lib/report-queue";
 import { useReportQueue } from "@/hooks/use-report-queue";
 import type { ReportCategory } from "@/lib/api-types";
 import type { MessageKey } from "@/lib/i18n";
 import { requestHaptic } from "@/lib/haptics";
 import { Button } from "@/components/ui/button";
 import { ReceiptRow } from "./ReceiptRow";
+import { LoadingSkeleton } from "@/components/shell/LoadingSkeleton";
 
 export const CATEGORIES: ReportCategory[] = [
   "queue_management", "logistics_delay", "intimidation", "positive_practice",
@@ -19,7 +20,7 @@ const MAX = 1000;
 
 export function ReportScreen() {
   const { t, selectedUnitId } = useAppSettings();
-  const { ops, receipts, syncing, lastError } = useReportQueue();
+  const { ops, receipts, syncing, lastError, ready, storageError } = useReportQueue();
   const ids = { cat: useId(), desc: useId(), photo: useId() };
   const [category, setCategory] = useState<ReportCategory | "">("");
   const [description, setDescription] = useState("");
@@ -118,7 +119,7 @@ export function ReportScreen() {
           )}
         </div>
         {lastError && <p role="status" className="text-warning-foreground">{t("syncFailed")}</p>}
-        {ops.length === 0 ? <p className="text-muted-foreground">{t("nothingWaiting")}</p> : (
+        {!ready ? <LoadingSkeleton /> : storageError ? <div role="alert" className="space-y-2"><p>{t("deviceStorageError")}</p><Button variant="outline" onClick={() => void loadSavedReports()}>{t("retry")}</Button></div> : ops.length === 0 ? <p className="text-muted-foreground">{t("nothingWaiting")}</p> : (
           <ul className="space-y-2">
             {ops.map((o) => (
               <li key={o.operation_id} className="space-y-1 rounded-xl border-2 border-border p-3">

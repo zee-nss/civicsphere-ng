@@ -23,7 +23,7 @@ export default defineConfig({
           start_url: "/",
           scope: "/",
           display: "standalone",
-          background_color: "#ffffff",
+          background_color: "#FBF8F1",
           theme_color: "#0B6B3A",
           icons: [
             { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
@@ -33,18 +33,18 @@ export default defineConfig({
         },
         workbox: {
           navigateFallback: null,
-          globPatterns: ["**/*.{js,css,png,svg,webmanifest}"],
+          globPatterns: ["**/*.{js,css,png,svg,webmanifest,woff2}"],
           runtimeCaching: [
             {
               urlPattern: ({ request, url }) =>
-                request.mode === "navigate" && !url.pathname.startsWith("/~oauth"),
+                request.mode === "navigate" && url.origin === self.location.origin && !url.pathname.startsWith("/~oauth"),
               handler: "NetworkFirst",
               options: { networkTimeoutSeconds: 4 },
             },
             {
-              urlPattern: ({ url }) => url.pathname.startsWith("/__l5e/assets-v1/"),
-              handler: "CacheFirst",
-              options: { cacheName: "brand-assets" },
+              urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.startsWith("/__l5e/assets-v1/"),
+              handler: "NetworkFirst",
+              options: { cacheName: "civicsphere-brand", networkTimeoutSeconds: 4 },
             },
           ],
         },

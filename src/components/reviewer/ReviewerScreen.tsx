@@ -28,6 +28,9 @@ import type {
 import { useAppSettings } from "@/lib/app-settings";
 import type { MessageKey } from "@/lib/i18n";
 import { requestHaptic } from "@/lib/haptics";
+import { Button } from "@/components/ui/button";
+import { LoadingSkeleton } from "@/components/shell/LoadingSkeleton";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ReportsSection } from "./ReportsSection";
 import {
   Drawer,
@@ -43,13 +46,11 @@ const MODULE_LABELS: Record<QueueModule, MessageKey> = {
   result: "moduleResult",
   observe: "moduleObserve",
 };
-const STATUSES = ["open", "confirmed", "dismissed", "needs_followup"] as const;
+const STATUSES = ["open", "resolved"] as const;
 type QueueStatus = (typeof STATUSES)[number];
 const STATUS_LABELS: Record<QueueStatus, MessageKey> = {
   open: "statusOpen",
-  confirmed: "statusConfirmed",
-  dismissed: "statusDismissed",
-  needs_followup: "statusNeedsFollowup",
+  resolved: "handledTabTitle",
 };
 const DECISIONS: { decision: ResolveRequest["decision"]; label: MessageKey; icon: typeof Check }[] = [
   { decision: "confirmed", label: "confirmDecision", icon: Check },
@@ -99,9 +100,9 @@ function QueryError({ onRetry }: { onRetry: () => void }) {
   return (
     <div role="alert" className="rounded-xl border-2 border-danger-border bg-danger p-4 text-danger-foreground">
       <p className="font-semibold">{t("loadFailed")}</p>
-      <button type="button" onClick={onRetry} className="mt-2 min-h-12 rounded-xl border-2 border-danger-border bg-background px-4 font-bold text-foreground">
+      <Button variant="unstyled" type="button" onClick={onRetry} className="mt-2 min-h-12 rounded-xl border-2 border-danger-border bg-background px-4 font-bold text-foreground">
         {t("retry")}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -164,16 +165,16 @@ function QueueSection({ onAuthError }: { onAuthError: () => void }) {
       <div>
         <p className="mb-2 font-semibold">{t("module")}</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label={t("queueModuleFilter")}>
-          <button
+          <Button variant="unstyled"
             type="button"
             aria-pressed={module === "all"}
             onClick={() => setModule("all")}
             className="min-h-12 rounded-xl border-2 border-input px-2 font-semibold aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
           >
             {t("allModules")} ({allCount})
-          </button>
+          </Button>
           {MODULES.map((item) => (
-            <button
+            <Button variant="unstyled"
               key={item}
               type="button"
               aria-pressed={module === item}
@@ -181,7 +182,7 @@ function QueueSection({ onAuthError }: { onAuthError: () => void }) {
               className="min-h-12 rounded-xl border-2 border-input px-2 font-semibold aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
             >
               {t(MODULE_LABELS[item])} ({counts[item] ?? 0})
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -199,7 +200,7 @@ function QueueSection({ onAuthError }: { onAuthError: () => void }) {
       </div>
 
       {saved && <p role="status" className="rounded-xl border-2 border-primary bg-secondary p-3 font-semibold text-secondary-foreground">{t("resolveSaved")}</p>}
-      {queue.isPending && <p role="status" className="flex items-center gap-2"><Loader2 aria-hidden className="size-5 animate-spin" />{t("loading")}</p>}
+      {queue.isPending && <LoadingSkeleton />}
       {queue.isError && <QueryError onRetry={() => void queue.refetch()} />}
       {queue.data && !queue.isError && (
         queue.data.items.length ? (
@@ -213,14 +214,14 @@ function QueueSection({ onAuthError }: { onAuthError: () => void }) {
                 </div>
                 <p>{item.summary}</p>
                 <PriorityBar value={item.priority} />
-                <button
+                <Button variant="unstyled"
                   type="button"
                   onClick={() => openItem(item)}
                   aria-label={`${t("openQueueItem")} ${item.id}`}
                   className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-primary px-4 font-bold text-primary sm:w-auto"
                 >
                   {t("openQueueItem")}<ChevronRight aria-hidden className="size-5" />
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -258,7 +259,7 @@ function QueueSection({ onAuthError }: { onAuthError: () => void }) {
                 )}
                 <div className="grid gap-3 sm:grid-cols-3">
                   {DECISIONS.map(({ decision, label, icon: Icon }) => (
-                    <button
+                    <Button variant="unstyled"
                       key={decision}
                       type="button"
                       disabled={resolve.isPending}
@@ -267,17 +268,17 @@ function QueueSection({ onAuthError }: { onAuthError: () => void }) {
                     >
                       {resolve.isPending && resolve.variables === decision ? <Loader2 aria-hidden className="size-5 animate-spin" /> : <Icon aria-hidden className="size-5" />}
                       {t(label)}
-                    </button>
+                    </Button>
                   ))}
                 </div>
-                <button
+                <Button variant="unstyled"
                   type="button"
                   disabled={resolve.isPending}
                   onClick={() => setSelected(null)}
                   className="min-h-12 w-full rounded-xl px-4 font-semibold underline"
                 >
                   {t("close")}
-                </button>
+                </Button>
               </div>
             </div>
           )}
@@ -407,7 +408,7 @@ function ResultSection({ onAuthError }: { onAuthError: () => void }) {
       </div>
 
       <div className="space-y-4">
-        <button
+        <Button variant="unstyled"
           type="button"
           disabled={scan.isPending}
           onClick={() => scan.mutate()}
@@ -415,7 +416,7 @@ function ResultSection({ onAuthError }: { onAuthError: () => void }) {
         >
           {scan.isPending ? <Loader2 aria-hidden className="size-6 animate-spin" /> : <ScanSearch aria-hidden className="size-6" />}
           {scan.isPending ? t("scanning") : t("scanResults")}
-        </button>
+        </Button>
         {scan.isError && <p role="alert" className="rounded-xl border-2 border-danger-border bg-danger p-4 font-semibold text-danger-foreground">{isAuthError(scan.error) ? t("reviewerKeyRejected") : t("scanFailed")}</p>}
         {scan.data && <ScanSummary data={scan.data} />}
       </div>
@@ -423,15 +424,15 @@ function ResultSection({ onAuthError }: { onAuthError: () => void }) {
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-xl font-bold">{t("highPriorityFlags")}</h3>
-          <button type="button" onClick={() => void flags.refetch()} disabled={flags.isFetching} className="tap-target gap-2 rounded-xl border-2 border-input px-3 font-semibold">
+          <Button variant="unstyled" type="button" onClick={() => void flags.refetch()} disabled={flags.isFetching} className="tap-target gap-2 rounded-xl border-2 border-input px-3 font-semibold">
             <RefreshCw aria-hidden className={`size-5 ${flags.isFetching ? "animate-spin" : ""}`} />{t("refresh")}
-          </button>
+          </Button>
         </div>
-        {flags.isPending && <p role="status" className="flex items-center gap-2"><Loader2 aria-hidden className="size-5 animate-spin" />{t("loading")}</p>}
+        {flags.isPending && <LoadingSkeleton />}
         {flags.isError && <QueryError onRetry={() => void flags.refetch()} />}
         {flags.data && !flags.isError && (
           flags.data.items.length ? (
-            <div className="overflow-x-auto rounded-xl border-2 border-border">
+            <div tabIndex={0} role="region" aria-label={t("highPriorityFlags")} className="overflow-x-auto rounded-xl border-2 border-border">
               <table className="w-full min-w-[60rem] border-collapse text-left text-base">
                 <caption className="sr-only">{t("highPriorityFlags")}</caption>
                 <thead className="bg-muted">
@@ -489,10 +490,10 @@ function ResultSection({ onAuthError }: { onAuthError: () => void }) {
               );
             })}
           </div>
-          <button type="submit" disabled={check.isPending} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 text-lg font-bold text-primary-foreground disabled:opacity-60 sm:w-auto">
+          <Button variant="unstyled" type="submit" disabled={check.isPending} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 text-lg font-bold text-primary-foreground disabled:opacity-60 sm:w-auto">
             {check.isPending ? <Loader2 aria-hidden className="size-6 animate-spin" /> : <FileCheck2 aria-hidden className="size-6" />}
             {check.isPending ? t("checkingResult") : t("checkResult")}
-          </button>
+          </Button>
           {check.isError && <p role="alert" className="rounded-xl border-2 border-danger-border bg-danger p-4 font-semibold text-danger-foreground">{isAuthError(check.error) ? t("reviewerKeyRejected") : t("resultCheckFailed")}</p>}
         </form>
         {check.data && <CheckedFlags result={check.data} />}
@@ -539,7 +540,7 @@ function ShieldSection({ onAuthError }: { onAuthError: () => void }) {
   return (
     <section aria-labelledby="shield-heading" className="space-y-4 rounded-2xl border-2 border-border bg-card p-4 sm:p-5">
       <SectionHeading id="shield-heading" icon={ShieldCheck} title={t("shieldTitle")} intro={t("shieldIntro")} />
-      {shield.isPending && <p role="status" className="flex items-center gap-2"><Loader2 aria-hidden className="size-5 animate-spin" />{t("loading")}</p>}
+      {shield.isPending && <LoadingSkeleton />}
       {shield.isError && <QueryError onRetry={() => void shield.refetch()} />}
       {shield.data && !shield.isError && (
         shield.data.valid ? (
@@ -557,9 +558,9 @@ function ShieldSection({ onAuthError }: { onAuthError: () => void }) {
           </div>
         )
       )}
-      <button type="button" onClick={() => void shield.refetch()} disabled={shield.isFetching} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-primary px-5 font-bold text-primary disabled:opacity-60 sm:w-auto">
+      <Button variant="unstyled" type="button" onClick={() => void shield.refetch()} disabled={shield.isFetching} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-primary px-5 font-bold text-primary disabled:opacity-60 sm:w-auto">
         <RefreshCw aria-hidden className={`size-5 ${shield.isFetching ? "animate-spin" : ""}`} />{t("refresh")}
-      </button>
+      </Button>
     </section>
   );
 }
@@ -639,10 +640,10 @@ export function ReviewerScreen() {
             />
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <button type="submit" disabled={!key.trim()} className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-lg font-bold text-primary-foreground disabled:opacity-60">
+            <Button variant="unstyled" type="submit" disabled={!key.trim()} className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-lg font-bold text-primary-foreground disabled:opacity-60">
               <KeyRound aria-hidden className="size-5" />{t("unlockReviewer")}
-            </button>
-            {(key || unlocked) && <button type="button" onClick={clearKey} className="min-h-12 rounded-xl border-2 border-input px-5 font-semibold">{t("clearReviewerKey")}</button>}
+            </Button>
+            {(key || unlocked) && <Button variant="unstyled" type="button" onClick={clearKey} className="min-h-12 rounded-xl border-2 border-input px-5 font-semibold">{t("clearReviewerKey")}</Button>}
           </div>
         </form>
         {authRejected && <p role="alert" className="mt-4 rounded-xl border-2 border-danger-border bg-danger p-4 text-lg font-bold text-danger-foreground">{t("reviewerKeyRejected")}</p>}
@@ -651,21 +652,15 @@ export function ReviewerScreen() {
 
       {unlocked ? (
         <>
-          <div role="tablist" aria-label={t("reviewerSections")} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {TABS.map((item) => (
-              <button key={item.id} type="button" role="tab" id={`rv-tab-${item.id}`} aria-selected={tab === item.id} aria-controls="rv-panel"
-                onClick={() => setTab(item.id)}
-                className="min-h-12 rounded-xl border-2 border-input px-2 font-bold aria-selected:border-primary aria-selected:bg-primary aria-selected:text-primary-foreground">
-                {t(item.label)}
-              </button>
-            ))}
-          </div>
-          <div role="tabpanel" id="rv-panel" aria-labelledby={`rv-tab-${tab}`}>
-            {tab === "queue" && <QueueSection onAuthError={onAuthError} />}
-            {tab === "reports" && <ReportsSection onAuthError={onAuthError} />}
-            {tab === "results" && <ResultSection onAuthError={onAuthError} />}
-            {tab === "shield" && <ShieldSection onAuthError={onAuthError} />}
-          </div>
+          <Tabs value={tab} onValueChange={(value) => { if (TABS.some((item) => item.id === value)) setTab(value as ReviewerTab); }}>
+            <TabsList aria-label={t("reviewerSections")} className="grid h-auto grid-cols-2 gap-2 bg-transparent p-0 sm:grid-cols-4">
+              {TABS.map((item) => <TabsTrigger key={item.id} value={item.id} className="min-h-14 rounded-xl border border-input px-2 font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">{t(item.label)}</TabsTrigger>)}
+            </TabsList>
+            <TabsContent value="queue"><QueueSection onAuthError={onAuthError} /></TabsContent>
+            <TabsContent value="reports"><ReportsSection onAuthError={onAuthError} /></TabsContent>
+            <TabsContent value="results"><ResultSection onAuthError={onAuthError} /></TabsContent>
+            <TabsContent value="shield"><ShieldSection onAuthError={onAuthError} /></TabsContent>
+          </Tabs>
         </>
       ) : (
         <p className="rounded-2xl border-2 border-dashed border-input bg-muted p-5 text-lg text-muted-foreground">{t("reviewerLocked")}</p>

@@ -1,4 +1,7 @@
-import { useSyncExternalStore } from "react";
-import { getQueueSnapshot, getServerSnapshot, subscribeQueue } from "@/lib/report-queue";
+import { useEffect, useSyncExternalStore } from "react";
+import { getQueueSnapshot, getServerSnapshot, loadSavedReports, subscribeQueue } from "@/lib/report-queue";
 
-export const useReportQueue = () => useSyncExternalStore(subscribeQueue, getQueueSnapshot, getServerSnapshot);
+export function useReportQueue() {
+  useEffect(() => { void loadSavedReports(); }, []);
+  return useSyncExternalStore(subscribeQueue, getQueueSnapshot, getServerSnapshot);
+}

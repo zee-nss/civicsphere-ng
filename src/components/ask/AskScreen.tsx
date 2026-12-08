@@ -6,6 +6,8 @@ import type { AskResponse, VoiceAskResponse } from "@/lib/api-types";
 import { useAppSettings } from "@/lib/app-settings";
 import { requestHaptic } from "@/lib/haptics";
 import type { MessageKey } from "@/lib/i18n";
+import { Button } from "@/components/ui/button";
+import { LoadingSkeleton } from "@/components/shell/LoadingSkeleton";
 import { AnswerCard } from "./AnswerCard";
 import { HoldToTalkButton } from "./HoldToTalkButton";
 import { takeAskMic } from "@/lib/help-match";
@@ -143,14 +145,14 @@ export function AskScreen() {
             <MapPin aria-hidden className="size-4" /> {t("askUnitNote")}: <strong>{selectedUnitId}</strong>
           </p>
         )}
-        <button
+        <Button variant="unstyled"
           type="submit"
           disabled={!text.trim() || busy}
           className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-lg font-bold text-primary-foreground disabled:opacity-60 sm:w-auto"
         >
           {ask.isPending ? <Loader2 aria-hidden className="size-6 animate-spin" /> : <Send aria-hidden className="size-6" />}
           {ask.isPending ? t("askSending") : t("askSend")}
-        </button>
+        </Button>
       </form>
 
       {(
@@ -171,14 +173,14 @@ export function AskScreen() {
         <ul className="flex flex-wrap gap-2">
           {STARTERS.map((key) => (
             <li key={key}>
-              <button
+              <Button variant="unstyled"
                 type="button"
                 onClick={() => submit(t(key))}
                 disabled={busy}
                 className="min-h-12 rounded-full border-2 border-primary bg-secondary px-4 text-base font-semibold text-secondary-foreground hover:bg-primary hover:text-primary-foreground disabled:opacity-60"
               >
                 {t(key)}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -189,8 +191,12 @@ export function AskScreen() {
       </div>
       {voice.isPending && <p className="flex items-center justify-center gap-2 font-semibold text-primary"><Loader2 aria-hidden className="size-5 animate-spin" />{t("voiceSending")}</p>}
 
+      {busy && <LoadingSkeleton label={voice.isPending ? t("voiceSending") : t("askSending")} />}
       {ask.isError && !result && (
-        <p role="alert" className="rounded-xl border-2 border-danger-border bg-danger p-4 font-semibold text-danger-foreground">{t("askFailed")}</p>
+        <div role="alert" className="space-y-3 rounded-xl border-2 border-danger-border bg-danger p-4 text-danger-foreground">
+          <p className="font-semibold">{t("askFailed")}</p>
+          <Button variant="outline" onClick={() => submit(ask.variables ?? text)}>{t("retry")}</Button>
+        </div>
       )}
       {voiceError && (
         <p role="alert" className="rounded-xl border-2 border-danger-border bg-danger p-4 font-semibold text-danger-foreground">{t(voiceError)}</p>
@@ -204,12 +210,12 @@ export function AskScreen() {
             <div className="space-y-3" aria-live="polite">
               <p className="text-xl font-bold">{t("heardCorrectly")}</p>
               <div className="grid gap-3 sm:grid-cols-2">
-                <button type="button" onClick={confirmTranscript} className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-lg font-bold text-primary-foreground">
+                <Button variant="unstyled" type="button" onClick={confirmTranscript} className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-lg font-bold text-primary-foreground">
                   <Check aria-hidden className="size-6" />{t("yes")}
-                </button>
-                <button type="button" onClick={editTranscript} className="flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-primary bg-background px-5 text-lg font-bold text-primary">
+                </Button>
+                <Button variant="unstyled" type="button" onClick={editTranscript} className="flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-primary bg-background px-5 text-lg font-bold text-primary">
                   <Edit3 aria-hidden className="size-5" />{t("editTranscript")}
-                </button>
+                </Button>
               </div>
             </div>
           )}
@@ -224,9 +230,9 @@ export function AskScreen() {
           <ul className="divide-y-2 divide-border rounded-xl border-2 border-border">
             {recent.map((question) => (
               <li key={question}>
-                <button type="button" onClick={() => submit(question)} disabled={busy} className="flex min-h-12 w-full items-center px-4 py-2 text-left hover:bg-muted">
+                <Button variant="unstyled" type="button" onClick={() => submit(question)} disabled={busy} className="flex min-h-12 w-full items-center px-4 py-2 text-left hover:bg-muted">
                   <span className="sr-only">{t("askAgain")}: </span>{question}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>

@@ -27,6 +27,16 @@ describe("offline report storage and deletion", () => {
     expect(await reopened.listOps()).toEqual([op]);
   });
 
+  it("reports inaccessible device storage and lets a later retry recover", async () => {
+    vi.stubGlobal("indexedDB", { open: () => { throw new Error("Storage unavailable"); } });
+    const queue = await import("@/lib/report-queue");
+    await queue.loadSavedReports();
+    expect(queue.getQueueSnapshot()).toMatchObject({ ready: true, storageError: true });
+    vi.stubGlobal("indexedDB", new IDBFactory());
+    await queue.loadSavedReports();
+    expect(queue.getQueueSnapshot()).toMatchObject({ ready: true, storageError: false, ops: [], receipts: [] });
+  });
+
   it("sends saved operations with a persistent client ID and stores both codes", async () => {
     const queue = await import("@/lib/report-queue");
     const op = await queue.enqueueReport(input);

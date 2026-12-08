@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { AlertTriangle, X } from "lucide-react";
 import { clearApiError, onApiError, type ApiError } from "@/lib/api";
 import { useAppSettings } from "@/lib/app-settings";
@@ -41,9 +42,9 @@ export function ApiErrorBanner() {
           <AlertTriangle aria-hidden className="mt-0.5 size-6 shrink-0" />
           <p className="min-w-0 flex-1 font-medium">{message}</p>
           {error && (
-            <button type="button" onClick={clearApiError} aria-label={t("dismiss")} className="tap-target -my-2 rounded-full">
+            <Button variant="unstyled" type="button" onClick={clearApiError} aria-label={t("dismiss")} className="tap-target -my-2 rounded-full">
               <X aria-hidden className="size-6" />
-            </button>
+            </Button>
           )}
         </div>
       )}

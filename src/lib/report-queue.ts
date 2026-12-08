@@ -14,7 +14,7 @@ const CLIENT_KEY = "civicsphere.client_id";
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 function db(): Promise<IDBDatabase> {
-  dbPromise ??= new Promise((resolve, reject) => {
+  dbPromise ??= new Promise<IDBDatabase>((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, 1);
     req.onupgradeneeded = () => {
       const d = req.result;
@@ -23,7 +23,7 @@ function db(): Promise<IDBDatabase> {
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
-  });
+  }).catch((error: unknown) => { dbPromise = null; throw error; });
   return dbPromise;
 }
 
@@ -51,8 +51,8 @@ export function getClientId(): string {
 }
 
 // --- change notifications -------------------------------------------------
-export interface QueueSnapshot { ops: QueuedOp[]; receipts: StoredReceipt[]; syncing: boolean; lastError: boolean }
-let snapshot: QueueSnapshot = { ops: [], receipts: [], syncing: false, lastError: false };
+export interface QueueSnapshot { ops: QueuedOp[]; receipts: StoredReceipt[]; syncing: boolean; lastError: boolean; ready: boolean; storageError: boolean }
+let snapshot: QueueSnapshot = { ops: [], receipts: [], syncing: false, lastError: false, ready: false, storageError: false };
 const subs = new Set<() => void>();
 export const subscribeQueue = (fn: () => void) => (subs.add(fn), () => void subs.delete(fn));
 export const getQueueSnapshot = () => snapshot;
@@ -60,12 +60,17 @@ const SERVER_SNAPSHOT: QueueSnapshot = snapshot;
 export const getServerSnapshot = () => SERVER_SNAPSHOT;
 async function refresh(patch: Partial<QueueSnapshot> = {}) {
   const [ops, receipts] = await Promise.all([listOps(), listReceipts()]);
-  snapshot = { ...snapshot, ...patch, ops, receipts };
+  snapshot = { ...snapshot, ...patch, ops, receipts, ready: true, storageError: false };
   subs.forEach((f) => f());
 }
 function setFlags(patch: Partial<QueueSnapshot>) {
   snapshot = { ...snapshot, ...patch };
   subs.forEach((f) => f());
+}
+
+export async function loadSavedReports() {
+  try { await refresh(); }
+  catch { setFlags({ ready: true, storageError: true }); }
 }
 
 // --- public actions ---------------------------------------------------------
@@ -102,7 +107,7 @@ export async function deleteStoredReport(receipt: StoredReceipt, deleteCode: str
 
 let inFlight: Promise<void> | null = null;
 export function syncNow(): Promise<void> {
-  inFlight ??= doSync().finally(() => (inFlight = null));
+  inFlight ??= doSync().catch(() => setFlags({ syncing: false, lastError: true, ready: true, storageError: true })).finally(() => (inFlight = null));
   return inFlight;
 }
 
@@ -154,7 +159,7 @@ let started = false;
 export function startSyncLoop() {
   if (started || typeof window === "undefined" || !("indexedDB" in window)) return;
   started = true;
-  void refresh().then(() => syncNow());
+  void loadSavedReports().then(async () => { if (!snapshot.storageError) await syncNow(); });
   window.addEventListener("online", () => void syncNow());
   window.setInterval(() => {
     if (snapshot.ops.some((o) => o.state === "pending")) void syncNow();

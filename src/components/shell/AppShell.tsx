@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Ellipsis, HandHelping, House, Wifi, WifiOff, Languages, Megaphone, MessageCircleQuestion, SearchCheck, Settings } from "lucide-react";
 import { useAppSettings } from "@/lib/app-settings";
@@ -8,6 +8,7 @@ import { startSyncLoop } from "@/lib/report-queue";
 import { useOnline } from "@/hooks/use-online";
 import logoEmblem from "@/assets/civicsphere-logo-emblem.png.asset.json";
 import teamLogo from "@/assets/nexus-safesphere-team-logo.png.asset.json";
+import { Button } from "@/components/ui/button";
 import { LanguagePicker } from "./LanguagePicker";
 import { ApiErrorBanner } from "./ApiErrorBanner";
 
@@ -26,6 +27,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const showFirstLaunch = ready && !hasChosenLang;
   const online = useOnline();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const mainRef = useRef<HTMLElement>(null);
+  const previousPath = useRef(pathname);
+  useEffect(() => {
+    if (previousPath.current === pathname) return;
+    previousPath.current = pathname;
+    mainRef.current?.focus();
+  }, [pathname]);
   const MORE_PATHS = ["/more", "/unit", "/receipts", "/reviewer", "/settings"];
   const visibleTabs = easyMode ? TABS.filter((tab) => tab.to === "/" || tab.to === "/ask" || tab.to === "/report") : TABS;
 
@@ -41,20 +49,20 @@ export function AppShell({ children }: { children: ReactNode }) {
       </a>
 
       <header className="sticky top-0 z-30 border-b-2 border-border bg-background">
-        <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2">
-          <Link to="/home" className="flex min-h-12 min-w-0 items-center gap-2 rounded-lg">
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 px-3 py-2">
+          <Link to="/home" aria-label={t("home")} className="flex min-h-12 min-w-14 items-center gap-2 rounded-lg">
             <img src={logoEmblem.url} alt="" width={40} height={40} className="size-10 shrink-0" />
             <span className={`${pathname === "/home" && !easyMode ? "truncate" : "hidden"} text-base font-bold sm:inline sm:text-lg`}>
               CivicSphere <span className="text-primary">NG</span>
             </span>
           </Link>
-          <div className="flex items-center gap-1">
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1">
             {pathname !== "/home" && (
               <Link
                 to="/home"
                 aria-label={t("home")}
                 activeOptions={{ exact: true }}
-                className="tap-target gap-1.5 rounded-full px-2.5 font-semibold data-[status=active]:bg-secondary data-[status=active]:text-secondary-foreground sm:px-3"
+                className="header-home tap-target gap-1.5 rounded-full px-2 font-semibold data-[status=active]:bg-secondary data-[status=active]:text-secondary-foreground sm:px-3"
               >
                 <House aria-hidden className="size-5" />
                 <span className="text-sm">{t("home")}</span>
@@ -68,7 +76,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="sr-only sm:not-sr-only">{online ? t("online") : t("offlineShort")}</span>
               <span className="sm:hidden" aria-hidden>{online ? "" : "!"}</span>
             </span>
-            <button
+            <Button variant="unstyled"
               type="button"
               onClick={() => setPickerOpen(true)}
               aria-label={`${t("changeLanguage")}: ${current?.native ?? ""}`}
@@ -76,16 +84,17 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <Languages aria-hidden className="size-5" />
               <span className="uppercase">{lang}</span>
-            </button>
+            </Button>
             <Link to="/settings" aria-label={t("settings")} className="tap-target rounded-full" activeProps={{ className: "bg-secondary" }}>
               <Settings aria-hidden className="size-6" />
             </Link>
           </div>
         </div>
         <ApiErrorBanner />
+        {!online && <p role="status" className="mx-auto max-w-3xl bg-warning px-4 py-2 text-sm text-warning-foreground">{t("offlineShell")}</p>}
       </header>
 
-      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 outline-hidden">
+      <main ref={mainRef} id="main" tabIndex={-1} className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 outline-hidden">
         {children}
       </main>
 
@@ -95,6 +104,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span>{t("builtBy")}</span>
           <img src={teamLogo.url} alt={t("teamName")} width={1032} height={378} className="w-32" loading="lazy" />
         </div>
+        <Link to="/demo" className="tap-target mt-2 rounded-lg px-3 text-sm underline">{t("demoTitle")}</Link>
       </footer>
 
       <nav aria-label={t("mainNav")} className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-border bg-background pb-[env(safe-area-inset-bottom)]">
@@ -104,6 +114,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link
                 to={to}
                 activeOptions={{ exact: true }}
+                aria-current={pathname === to || (to === "/more" && MORE_PATHS.includes(pathname)) ? "page" : undefined}
                 className="group flex h-full min-h-16 min-w-0 flex-col items-center justify-center gap-1 px-1 text-xs font-semibold text-muted-foreground data-[status=active]:text-primary"
               >
                 {({ isActive: exact }) => { const isActive = exact || (to === "/more" && MORE_PATHS.includes(pathname)); return (

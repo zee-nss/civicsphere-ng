@@ -8,6 +8,16 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "@fontsource/noto-sans/latin-400.css";
+@import "@fontsource/noto-sans/latin-500.css";
+@import "@fontsource/noto-sans/latin-600.css";
+@import "@fontsource/noto-sans/latin-700.css";
+@import "@fontsource/noto-sans/latin-800.css";
+@import "@fontsource/noto-sans/latin-ext-400.css";
+@import "@fontsource/noto-sans/latin-ext-500.css";
+@import "@fontsource/noto-sans/latin-ext-600.css";
+@import "@fontsource/noto-sans/latin-ext-700.css";
+@import "@fontsource/noto-sans/latin-ext-800.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -287,3 +297,13 @@ html.hc :focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+/* Keep visual checkbox sizes but give their associated labels a full touch area. */
+label[for] { display: inline-flex; align-items: center; min-height: 3.5rem; }
+:where(button, [role="switch"], summary, input[type="range"]) { min-height: 3.5rem; min-width: 3.5rem; }
+:where(button, [role="tab"]) { padding-block: 0.5rem; }
+button[aria-label] svg { flex-shrink: 0; }
+/* The logo still links Home; hide the duplicate Home control in enlarged modes. */
+html:is(.easy, .lt) .header-home { display: none; }
+/* Honour normal word wrapping even when legacy utility classes request otherwise. */
+.wrap-anywhere, .break-all, .break-words { overflow-wrap: normal; word-break: normal; }

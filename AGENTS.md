@@ -12,3 +12,8 @@
 - "/" is the Help me guide; the marketing home page lives at /home. Why: Help me is the default screen.
 - Reviewer sections are tabs (Queue, Reports, Result checks, Shield); Reports lives in src/components/reviewer/ReportsSection.tsx and requires a note for "confirmed". Why: report notes are shown publicly on receipts.
 - Bottom nav is Help me, Ask, Report, Rumours, More; /more links My place to vote, Track my report, Reviewer, Settings. Why: max five tabs.
+
+- Keep supplemental UI labels in src/lib/ui-messages.ts and delegate reviewed keys unchanged to src/lib/i18n.ts; this preserves the reviewed source exactly while allowing new features with English fallback.
+- Demo uses the shared API and IndexedDB-first reporting; only resolve the claim ID and receipt-matched report created by the current demo run, then reread the spine and receipt instead of faking outcomes.
+- Warm public shell pages and brand assets only after guarded published-worker registration; precache local Noto Sans fonts and never cache API or reviewer responses, so offline navigation does not expose stale private data.
+- Use Radix tabs/dialogs for keyboard navigation and focus restoration; keep route focus on the primary landmark after navigation.

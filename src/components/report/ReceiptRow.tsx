@@ -1,7 +1,10 @@
 import { useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Check, CheckCircle2, Inbox, Loader2, RefreshCw, Search, Trash2 } from "lucide-react";
+import { Check, CheckCircle2, Inbox, Loader2, RefreshCw, Search, Trash2, Volume2 } from "lucide-react";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { LoadingSkeleton } from "@/components/shell/LoadingSkeleton";
+import { speak } from "@/lib/speech";
 import { ApiError, api } from "@/lib/api";
 import { useAppSettings } from "@/lib/app-settings";
 import { deleteStoredReport, type StoredReceipt } from "@/lib/report-queue";
@@ -11,11 +14,12 @@ const STEPS = ["received", "under_review", "handled"] as const;
 const STEP_ICONS = { received: Inbox, under_review: Search, handled: CheckCircle2 } as const;
 
 export function ReceiptRow({ r }: { r: StoredReceipt }) {
-  const { t } = useAppSettings();
+  const { t, lang } = useAppSettings();
   const codeId = useId();
   const [code, setCode] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [speechFailed, setSpeechFailed] = useState(false);
   const [failed, setFailed] = useState(false);
   const q = useQuery({ queryKey: ["receipt", r.receipt], queryFn: () => api.receipt(r.receipt), retry: false, enabled: !r.deleted });
   const idx = q.data ? STEPS.indexOf(q.data.status) : -1;
@@ -58,7 +62,7 @@ export function ReceiptRow({ r }: { r: StoredReceipt }) {
           <label htmlFor={codeId} className="block font-semibold">{t("deleteCode")}</label>
           <input id={codeId} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" maxLength={20} className="min-h-12 w-full rounded-lg border-2 border-input bg-background px-3" />
         </div>}
-        {q.isPending && q.isFetching && <p className="flex items-center gap-2"><Loader2 aria-hidden className="size-5 animate-spin" />{t("loading")}</p>}
+        {q.isPending && q.isFetching && <LoadingSkeleton />}
         {q.isError && !q.isFetching && (q.error instanceof ApiError && q.error.status === 404
           ? <p role="status" className="text-muted-foreground">{t("receiptNotFound")}</p>
           : <div role="alert" className="space-y-2"><p className="font-semibold text-danger-foreground">{t("trackError")}</p>
@@ -76,16 +80,28 @@ export function ReceiptRow({ r }: { r: StoredReceipt }) {
               </li>;
             })}
           </ol>
+          {q.data.outcome_note != null && <section aria-labelledby={`${codeId}-message`} className="space-y-2 border-t border-border pt-3">
+            <h4 id={`${codeId}-message`} className="text-lg font-bold">{t("reviewerMessage")}</h4>
+            <p>{q.data.outcome_note}</p>
+            <Button variant="outline" onClick={() => setSpeechFailed(!speak(q.data?.outcome_note ?? "", lang))}><Volume2 aria-hidden />{t("readAloud")}</Button>
+            {speechFailed && <p role="status">{t("speechUnavailable")}</p>}
+            {q.data.updated_at && <p className="text-sm text-muted-foreground">{t("updatedOn")}: {new Date(q.data.updated_at).toLocaleString()}</p>}
+          </section>}
           {q.data.received_at && <p className="text-sm text-muted-foreground">{t("trackReceivedOn")}: {new Date(q.data.received_at).toLocaleString()}</p>}
           {q.data.status === "handled" && <p className="flex items-start gap-2 rounded-lg border-2 border-primary bg-secondary p-3 font-semibold text-secondary-foreground"><CheckCircle2 aria-hidden className="mt-0.5 size-5 shrink-0" />{t("trackHandled")}</p>}
         </>}
-        {confirming ? <div className="space-y-3">
-          <p className="font-semibold">{t("confirmReportDeletion")}</p>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="destructive" disabled={deleting} onClick={() => void removeReport()} className="tap-target h-auto whitespace-normal">{deleting ? <Loader2 aria-hidden className="animate-spin" /> : <Trash2 aria-hidden />}{t(deleting ? "deletingReport" : "confirmDeleteReport")}</Button>
-            <Button variant="outline" disabled={deleting} onClick={() => setConfirming(false)} className="tap-target">{t("cancelReportDeletion")}</Button>
-          </div>
-        </div> : <Button variant="outline" disabled={!deleteCode} onClick={() => setConfirming(true)} className="tap-target h-auto whitespace-normal"><Trash2 aria-hidden />{t("deleteMyReport")}</Button>}
+        <AlertDialog open={confirming} onOpenChange={(open) => { if (!deleting) setConfirming(open); }}>
+          <AlertDialogTrigger asChild><Button variant="outline" disabled={!deleteCode} className="tap-target h-auto whitespace-normal"><Trash2 aria-hidden />{t("deleteMyReport")}</Button></AlertDialogTrigger>
+          <AlertDialogContent className="max-h-[90dvh] overflow-y-auto">
+            <AlertDialogTitle>{t("deleteMyReport")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("confirmReportDeletion")}</AlertDialogDescription>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="destructive" disabled={deleting} onClick={() => void removeReport()} className="tap-target h-auto whitespace-normal">{deleting ? <Loader2 aria-hidden className="animate-spin" /> : <Trash2 aria-hidden />}{t(deleting ? "deletingReport" : "confirmDeleteReport")}</Button>
+              <AlertDialogCancel disabled={deleting}>{t("cancelReportDeletion")}</AlertDialogCancel>
+            </div>
+            {failed && <p role="alert" className="text-danger-foreground">{t("reportDeleteFailed")}</p>}
+          </AlertDialogContent>
+        </AlertDialog>
         {failed && <p role="alert" className="text-danger-foreground">{t("reportDeleteFailed")}</p>}
       </>}
     </li>

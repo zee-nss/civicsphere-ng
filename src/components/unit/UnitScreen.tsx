@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Accessibility, CheckCircle2, CloudRain, Database, ExternalLink, Loader2, Signal, XCircle, Zap } from "lucide-react";
+import { Accessibility, CheckCircle2, CloudRain, Database, ExternalLink, Signal, XCircle, Zap } from "lucide-react";
 import { api } from "@/lib/api";
 import { loadHelpChoice } from "@/lib/help-match";
 import type { PollingUnit } from "@/lib/api-types";
 import { useAppSettings } from "@/lib/app-settings";
+import { LoadingSkeleton } from "@/components/shell/LoadingSkeleton";
+import { Button } from "@/components/ui/button";
 import { AdvisoryList } from "@/components/ask/AdvisoryList";
 
 function Dropdown({ label, value, options, disabled, loading, error, onRetry, onChange }: {
@@ -27,10 +29,12 @@ function Dropdown({ label, value, options, disabled, loading, error, onRetry, on
         <option value="">{loading ? t("loading") : t("choose")}</option>
         {options?.map((o) => <option key={o} value={o}>{o}</option>)}
       </select>
+      {loading && <LoadingSkeleton rows={1} />}
+      {!loading && options?.length === 0 && <p role="status">{t("noUnits")}</p>}
       {error && (
-        <p className="flex items-center gap-2 text-danger-foreground">
+        <p role="alert" className="flex flex-wrap items-center gap-2 text-danger-foreground">
           {t("loadFailed")}
-          <button type="button" onClick={onRetry} className="tap-target rounded-lg px-2 font-semibold underline">{t("retry")}</button>
+          <Button variant="unstyled" type="button" onClick={onRetry} className="tap-target rounded-lg px-2 font-semibold underline">{t("retry")}</Button>
         </p>
       )}
     </div>
@@ -87,14 +91,15 @@ function UnitCard({ unit, active, onSelect }: { unit: PollingUnit; active: boole
         <Badge ok={goodLevel(String(unit.network_coverage))} icon={Signal} label={t("network")} value={String(unit.network_coverage)} />
         <Badge ok={riskOk(String(unit.climate_risk))} icon={CloudRain} label={t("climateRisk")} value={String(unit.climate_risk)} />
       </ul>
-      <button
+      <Button variant="unstyled"
         type="button"
         onClick={onSelect}
+        aria-label={`${active ? t("unitDetails") : t("selectUnit")} ${unit.pu_id}`}
         aria-pressed={active}
         className="flex min-h-12 w-full items-center justify-center rounded-xl bg-primary px-4 font-bold text-primary-foreground aria-pressed:bg-secondary aria-pressed:text-secondary-foreground sm:w-auto"
       >
         {active ? t("unitDetails") : t("selectUnit")}
-      </button>
+      </Button>
     </li>
   );
 }
@@ -108,11 +113,11 @@ function SpinePanel({ puId }: { puId: string }) {
     <section aria-labelledby="spine-title" className="space-y-4 rounded-2xl border-2 border-primary bg-card p-5">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
         <h2 id="spine-title" ref={ref} tabIndex={-1} className="min-w-0 text-2xl font-bold outline-hidden">{t("unitDetails")}: {puId}</h2>
-        <button type="button" onClick={() => setSelectedUnitId(null)} className="tap-target rounded-lg px-3 text-sm font-semibold underline">{t("clearUnit")}</button>
+        <Button variant="unstyled" type="button" onClick={() => setSelectedUnitId(null)} className="tap-target rounded-lg px-3 text-sm font-semibold underline">{t("clearUnit")}</Button>
       </div>
-      {q.isPending && <p className="flex items-center gap-2"><Loader2 aria-hidden className="size-5 animate-spin" />{t("loading")}</p>}
+      {q.isPending && <LoadingSkeleton />}
       {q.isError && (
-        <p>{t("loadFailed")} <button type="button" onClick={() => void q.refetch()} className="tap-target rounded-lg px-2 font-semibold underline">{t("retry")}</button></p>
+        <p role="alert">{t("loadFailed")} <Button variant="unstyled" type="button" onClick={() => void q.refetch()} className="tap-target rounded-lg px-2 font-semibold underline">{t("retry")}</Button></p>
       )}
       {q.data && (
         <>
@@ -187,8 +192,8 @@ export function UnitScreen() {
       {ward && (
         <div aria-live="polite" className="space-y-3">
           <h2 className="text-2xl font-bold">{t("unitsHeading")} <span className="text-base font-semibold text-muted-foreground">· {t("simulatedData")}</span></h2>
-          {units.isPending && <p className="flex items-center gap-2"><Loader2 aria-hidden className="size-5 animate-spin" />{t("loading")}</p>}
-          {units.isError && <p>{t("loadFailed")} <button type="button" onClick={() => void units.refetch()} className="tap-target rounded-lg px-2 font-semibold underline">{t("retry")}</button></p>}
+          {units.isPending && <LoadingSkeleton />}
+          {units.isError && <p role="alert">{t("loadFailed")} <Button variant="unstyled" type="button" onClick={() => void units.refetch()} className="tap-target rounded-lg px-2 font-semibold underline">{t("retry")}</Button></p>}
           {units.data && (units.data.items.length ? (
             <ul className="space-y-3">
               {units.data.items.map((u) => (

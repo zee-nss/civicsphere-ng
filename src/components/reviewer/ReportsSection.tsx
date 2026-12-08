@@ -7,6 +7,8 @@ import { useAppSettings } from "@/lib/app-settings";
 import { CATEGORIES, catKey } from "@/components/report/ReportScreen";
 import { requestHaptic } from "@/lib/haptics";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { LoadingSkeleton } from "@/components/shell/LoadingSkeleton";
+import { Button } from "@/components/ui/button";
 import { PriorityBar } from "./ReviewerScreen";
 
 const isAuthError = (e: unknown) => e instanceof ApiError && e.status === 401;
@@ -82,10 +84,10 @@ export function ReportsSection({ onAuthError }: { onAuthError: () => void }) {
 
       <div className="grid grid-cols-2 gap-2 sm:max-w-md">
         {(["open", "resolved"] as const).map((v) => (
-          <button key={v} type="button" aria-pressed={view === v} onClick={() => { setView(v); setSaved(""); }}
+          <Button variant="unstyled" key={v} type="button" aria-pressed={view === v} onClick={() => { setView(v); setSaved(""); }}
             className="min-h-12 rounded-xl border-2 border-input px-2 font-semibold aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground">
             {t(v === "open" ? "reportsOpen" : "handledTabTitle")}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -107,11 +109,11 @@ export function ReportsSection({ onAuthError }: { onAuthError: () => void }) {
       </div>
 
       {saved && <p role="status" className="rounded-xl border-2 border-primary bg-secondary p-3 font-semibold text-secondary-foreground">{t(saved === "review" ? "reportUnderReviewSaved" : "reportHandledSaved")}</p>}
-      {list.isPending && <p role="status" className="flex items-center gap-2"><Loader2 aria-hidden className="size-5 animate-spin" />{t("loading")}</p>}
+      {list.isPending && <LoadingSkeleton />}
       {list.isError && (
         <div role="alert" className="rounded-xl border-2 border-danger-border bg-danger p-4 text-danger-foreground">
           <p className="font-semibold">{isAuthError(list.error) ? t("reviewerKeyNotAccepted") : t("loadFailed")}</p>
-          {!isAuthError(list.error) && <button type="button" onClick={() => void list.refetch()} className="mt-2 min-h-12 rounded-xl border-2 border-danger-border bg-background px-4 font-bold text-foreground">{t("retry")}</button>}
+          {!isAuthError(list.error) && <Button variant="unstyled" type="button" onClick={() => void list.refetch()} className="mt-2 min-h-12 rounded-xl border-2 border-danger-border bg-background px-4 font-bold text-foreground">{t("retry")}</Button>}
         </div>
       )}
       {list.data && !list.isError && (shown.length ? (
@@ -125,10 +127,10 @@ export function ReportsSection({ onAuthError }: { onAuthError: () => void }) {
               <p className="font-semibold">{catName(item.category)} <span className="font-normal text-muted-foreground">· {item.pu_id}</span></p>
               <PriorityBar value={item.priority} />
               {view === "open" && (
-                <button type="button" onClick={() => open(item)} aria-label={`${t("openReport")} ${item.receipt ?? item.id}`}
+                <Button variant="unstyled" type="button" onClick={() => open(item)} aria-label={`${t("openReport")} ${item.receipt ?? item.id}`}
                   className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-primary px-4 font-bold text-primary sm:w-auto">
                   {t("openReport")}<ChevronRight aria-hidden className="size-5" />
-                </button>
+                </Button>
               )}
               {view === "resolved" && <p>{item.summary}</p>}
             </li>
@@ -163,16 +165,16 @@ export function ReportsSection({ onAuthError }: { onAuthError: () => void }) {
                   </p>
                 )}
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <button type="button" disabled={resolve.isPending} onClick={() => decide("needs_followup")}
+                  <Button variant="unstyled" type="button" disabled={resolve.isPending} onClick={() => decide("needs_followup")}
                     className="flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-primary bg-background px-3 font-bold text-primary disabled:opacity-60">
                     {resolve.isPending && resolve.variables?.decision === "needs_followup" ? <Loader2 aria-hidden className="size-5 animate-spin" /> : <Flag aria-hidden className="size-5" />}{t("markUnderReview")}
-                  </button>
-                  <button type="button" disabled={resolve.isPending} onClick={() => decide("confirmed")}
+                  </Button>
+                  <Button variant="unstyled" type="button" disabled={resolve.isPending} onClick={() => decide("confirmed")}
                     className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-primary px-3 font-bold text-primary-foreground disabled:opacity-60">
                     {resolve.isPending && resolve.variables?.decision === "confirmed" ? <Loader2 aria-hidden className="size-5 animate-spin" /> : <Check aria-hidden className="size-5" />}{t("markHandled")}
-                  </button>
+                  </Button>
                 </div>
-                <button type="button" disabled={resolve.isPending} onClick={() => setSelected(null)} className="min-h-12 w-full rounded-xl px-4 font-semibold underline">{t("close")}</button>
+                <Button variant="unstyled" type="button" disabled={resolve.isPending} onClick={() => setSelected(null)} className="min-h-12 w-full rounded-xl px-4 font-semibold underline">{t("close")}</Button>
               </div>
             </div>
           )}

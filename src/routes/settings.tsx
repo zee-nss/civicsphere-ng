@@ -25,7 +25,7 @@ function Row({ label, hint, checked, onChange }: { label: string; hint: string; 
         <label htmlFor={id} className="text-lg font-semibold">{label}</label>
         <p id={`${id}-hint`} className="text-muted-foreground">{hint}</p>
       </div>
-      <Switch id={id} aria-describedby={`${id}-hint`} checked={checked} onCheckedChange={onChange} className="mr-2 scale-150" />
+      <Switch id={id} aria-describedby={`${id}-hint`} checked={checked} onCheckedChange={onChange} className="h-14 w-14" />
     </li>
   );
 }

@@ -1,5 +1,8 @@
 // Single service-worker registration wrapper. Never registers in dev, iframes or Lovable previews.
-const PREVIEW_LABEL = /^(?:id-preview|preview)(?:-[a-z0-9]+)?--.+$/;
+import { isPreviewHost, OFFLINE_SHELL_PATHS } from "./offline-rules";
+import logo from "@/assets/civicsphere-logo-emblem.png.asset.json";
+import fullLogo from "@/assets/civicsphere-logo-full.png.asset.json";
+import teamLogo from "@/assets/nexus-safesphere-team-logo.png.asset.json";
 
 function isRefusedContext(): boolean {
   if (!import.meta.env.PROD) return true;
@@ -8,14 +11,7 @@ function isRefusedContext(): boolean {
   } catch {
     return true;
   }
-  const host = window.location.hostname.toLowerCase();
-  const label = host.split(".")[0] ?? "";
-  const lovableHost = [".lovable.app", ".gpt-eng.com", ".gptengineer.run"].some((d) => host.endsWith(d));
-  if (lovableHost && PREVIEW_LABEL.test(label)) return true;
-  if (lovableHost && /^project--.+-dev$/.test(label)) return true;
-  if (host === "lovableproject.com" || host.endsWith(".lovableproject.com")) return true;
-  if (host === "lovableproject-dev.com" || host.endsWith(".lovableproject-dev.com")) return true;
-  if (host === "beta.lovable.dev" || host.endsWith(".beta.lovable.dev")) return true;
+  if (isPreviewHost(window.location.hostname)) return true;
   if (new URLSearchParams(window.location.search).get("sw") === "off") return true;
   return false;
 }
@@ -39,8 +35,15 @@ export async function registerServiceWorker() {
     const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
     const cacheName = `workbox-runtime-${registration.scope}`;
     const cache = await caches.open(cacheName);
-    const hit = await cache.match(location.pathname);
-    if (!hit) await cache.add(location.pathname);
+    // Warm every public shell so unvisited tabs also open offline after installation.
+    await Promise.allSettled(OFFLINE_SHELL_PATHS.map(async (path) => {
+      await cache.add(path);
+    }));
+    const brandCache = await caches.open("civicsphere-brand");
+    await Promise.allSettled([logo.url, fullLogo.url, teamLogo.url].map(async (path) => {
+      if (!(await brandCache.match(path))) await brandCache.add(path);
+    }));
+    await registration.update().catch(() => undefined);
   } catch {
     // ignore: offline caching is best-effort
   }

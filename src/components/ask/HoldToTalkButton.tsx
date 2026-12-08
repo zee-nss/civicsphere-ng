@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { Button } from "@/components/ui/button";
 import { Mic } from "lucide-react";
 import { useAppSettings } from "@/lib/app-settings";
 
@@ -15,6 +16,7 @@ interface HoldToTalkButtonProps {
 
 export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError, autoFocus = false }: HoldToTalkButtonProps) {
   const { t } = useAppSettings();
+  const hintId = useId();
   const [supported, setSupported] = useState(false);
   const [recording, setRecording] = useState(false);
   const held = useRef(false);
@@ -114,12 +116,12 @@ export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError, au
 
   return (
     <div className="flex flex-col items-center gap-2 py-2">
-      <button
+      <Button variant="unstyled"
         ref={buttonRef}
         type="button"
         aria-label={recording ? t("listening") : t("holdToTalk")}
         aria-pressed={recording}
-        aria-describedby="hold-to-talk-hint"
+        aria-describedby={hintId}
         disabled={disabled || !supported}
         onPointerDown={pointerDown}
         onPointerUp={stop}
@@ -132,9 +134,9 @@ export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError, au
         className={`flex size-28 touch-none select-none items-center justify-center rounded-full border-4 border-primary disabled:opacity-60 ${recording ? "animate-pulse bg-accent text-accent-foreground" : "bg-primary text-primary-foreground"}`}
       >
         <Mic aria-hidden className="size-12 shrink-0" />
-      </button>
+      </Button>
       <p aria-hidden className="text-center text-lg font-bold">{recording ? t("listening") : t("holdToTalk")}</p>
-      <p id="hold-to-talk-hint" className="text-center text-sm text-muted-foreground">{t("holdToTalkHint")}</p>
+      <p id={hintId} className="text-center text-sm text-muted-foreground">{t("holdToTalkHint")}</p>
       <p role="status" aria-live="polite" className={`min-h-7 text-center font-bold ${recording ? "animate-pulse text-primary" : ""}`}>
         {recording ? t("listening") : ""}
       </p>

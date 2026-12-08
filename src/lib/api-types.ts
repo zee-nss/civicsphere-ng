@@ -70,6 +70,7 @@ export interface SyncResponse {
 export interface ReceiptResponse {
   receipt: string; status: "received" | "under_review" | "handled";
   category: ReportCategory; severity: number; received_at: string;
+  outcome_note?: string | null; updated_at?: string | null;
 }
 export type CountCell = number | "<5";
 export type ObserveSummary = Record<string, unknown>;

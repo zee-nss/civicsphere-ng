@@ -13,36 +13,29 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppSettingsProvider, useOptionalT } from "../lib/app-settings";
+import { Button } from "@/components/ui/button";
 import { AppShell } from "../components/shell/AppShell";
 
-// These template fallback pages sit outside the reviewed interface dictionary.
-const FALLBACK_COPY = {
-  notFoundTitle: "Page not found",
-  notFoundText: "The page you're looking for doesn't exist or has been moved.",
-  goHome: "Go home",
-  pageLoadFailedTitle: "This page didn't load",
-  pageLoadFailedText: "Something went wrong on our end. You can try refreshing or head back home.",
-} as const;
-
 function NotFoundComponent() {
+  const t = useOptionalT();
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <main className="flex min-h-dvh items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">{FALLBACK_COPY.notFoundTitle}</h2>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">{t("notFoundTitle")}</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          {FALLBACK_COPY.notFoundText}
+          {t("notFoundText")}
         </p>
         <div className="mt-6">
           <Link
             to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="tap-target inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            {FALLBACK_COPY.goHome}
+            {t("goHome")}
           </Link>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -55,33 +48,33 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <main className="flex min-h-dvh items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          {FALLBACK_COPY.pageLoadFailedTitle}
+          {t("pageLoadFailedTitle")}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {FALLBACK_COPY.pageLoadFailedText}
+          {t("pageLoadFailedText")}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
+          <Button variant="unstyled"
             onClick={() => {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="tap-target inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             {t("retry")}
-          </button>
+          </Button>
           <a
             href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            className="tap-target inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
-            {FALLBACK_COPY.goHome}
+            {t("goHome")}
           </a>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -102,9 +95,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800&display=swap" },
       {
         rel: "stylesheet",
         href: appCss,

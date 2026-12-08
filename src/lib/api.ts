@@ -66,7 +66,7 @@ async function request<R>(path: string, opts: ReqOpts = {}): Promise<R> {
       method: opts.method ?? "GET",
       headers,
       body: opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : null),
-      ...(opts.timeoutMs ? { signal: AbortSignal.timeout(opts.timeoutMs) } : {}),
+      signal: AbortSignal.timeout(opts.timeoutMs ?? 15_000),
     });
   } catch (cause) {
     const err = new ApiError("network", null, cause, "Network request failed");

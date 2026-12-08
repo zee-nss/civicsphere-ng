@@ -5,10 +5,13 @@ import { useAppSettings } from "@/lib/app-settings";
 import { useReportQueue } from "@/hooks/use-report-queue";
 import type { StoredReceipt } from "@/lib/report-queue";
 import { ReceiptRow } from "./ReceiptRow";
+import { Button } from "@/components/ui/button";
+import { LoadingSkeleton } from "@/components/shell/LoadingSkeleton";
+import { loadSavedReports } from "@/lib/report-queue";
 
 export function ReceiptsScreen() {
   const { t } = useAppSettings();
-  const { receipts } = useReportQueue();
+  const { receipts, ready, storageError } = useReportQueue();
   const codeId = useId();
   const [code, setCode] = useState("");
   const [checked, setChecked] = useState<string | null>(null);
@@ -36,16 +39,16 @@ export function ReceiptsScreen() {
         <div className="flex flex-col gap-2 sm:flex-row">
           <input id={codeId} value={code} onChange={(e) => setCode(e.target.value)} placeholder="RCPT-…" autoComplete="off" spellCheck={false} maxLength={40}
             className="min-h-14 w-full rounded-xl border-2 border-input bg-background px-4 font-mono text-lg" />
-          <button type="submit" disabled={!code.trim()} className="flex min-h-14 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-lg font-bold text-primary-foreground disabled:opacity-60">
+          <Button type="submit" disabled={!code.trim()} className="flex min-h-14 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-lg font-bold text-primary-foreground disabled:opacity-60">
             <Search aria-hidden className="size-5" />{t("trackCheck")}
-          </button>
+          </Button>
         </div>
       </form>
       {typed && <ul><ReceiptRow key={typed.receipt} r={typed} /></ul>}
 
       <section aria-labelledby="saved-title" className="space-y-3">
         <h2 id="saved-title" className="text-2xl font-bold">{t("trackSaved")}</h2>
-        {receipts.length === 0 ? (
+        {!ready ? <LoadingSkeleton /> : storageError ? <div role="alert" className="space-y-2"><p>{t("deviceStorageError")}</p><Button variant="outline" onClick={() => void loadSavedReports()}>{t("retry")}</Button></div> : receipts.length === 0 ? (
           <div className="space-y-3 rounded-xl bg-muted p-4">
             <p className="text-muted-foreground">{t("trackEmpty")}</p>
             <Link to="/report" className="inline-flex min-h-12 items-center rounded-xl border-2 border-primary px-4 font-bold text-primary">{t("trackGoReport")}</Link>

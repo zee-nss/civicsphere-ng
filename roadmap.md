@@ -1,5 +1,13 @@
 # Current tasks
 
+- [x] Audit all screens for labels, keyboard focus, contrast, touch targets and haptics; fix findings.
+- [x] Add missing loading skeletons, empty and retry states without changing reviewed translations.
+- [x] Strengthen offline shell caching, verify existing published offline reload, and keep previews worker-free.
+- [ ] Verify new all-page and font offline caching after publishing this revision (blocked: revision is not published).
+- [x] Add footer-only Demo using real API calls for unit, rumour, report, mixed queue and review readback.
+- [x] Verify live public flows, automated tests and document remaining checks.
+- [ ] Verify authorized Demo claim resolution and handled-receipt readback (blocked: live API accepts invalid reviewer keys; owner must correct API protection and enter a valid key).
+
 - [x] Replace the reviewed i18n source exactly and verify unchanged Hausa display text.
 - [x] Wrap interface text only between words and verify Hausa screens at 360px.
 

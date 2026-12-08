@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Check, Loader2, MapPin, Megaphone, MessageCircleQuestion, ReceiptText, RotateCcw, Search, SearchCheck, X, type LucideIcon } from "lucide-react";
-import { api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 import { useAppSettings } from "@/lib/app-settings";
 import { matchOption, requestAskMic, saveHelpChoice, type HelpAction } from "@/lib/help-match";
 import type { MessageKey } from "@/lib/i18n";
 import { speak, stopSpeaking } from "@/lib/speech";
+import { LoadingSkeleton } from "@/components/shell/LoadingSkeleton";
+import { Button } from "@/components/ui/button";
 import { HoldToTalkButton } from "@/components/ask/HoldToTalkButton";
 
 const TOTAL = 4;
@@ -80,7 +82,7 @@ export function HelpScreen() {
       setNoMatch(!match);
       if (readAnswersAloud) speak(match ? `${t("helpDidYouSay")} ${match}?` : t("helpTapOne"), lang);
     },
-    onError: () => setVoiceMsg("voiceUnclear"),
+    onError: (error) => setVoiceMsg(error instanceof ApiError && error.status === 503 ? "voiceUnavailable" : error instanceof ApiError && error.status === 413 ? "voiceTooLarge" : "voiceUnclear"),
   });
 
   const loading = (step === 2 && states.isPending) || (step === 3 && lgas.isPending);
@@ -95,30 +97,32 @@ export function HelpScreen() {
       <h1 id="help-q" ref={headingRef} tabIndex={-1} className="text-2xl font-bold leading-snug outline-hidden">{question}</h1>
 
       <div className="grid grid-cols-2 gap-3">
-        <button type="button" onClick={back} disabled={step === 1} className="flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-primary px-4 text-lg font-bold text-primary disabled:opacity-40">
+        <Button variant="unstyled" type="button" onClick={back} disabled={step === 1} className="flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-primary px-4 text-lg font-bold text-primary disabled:opacity-40">
           <ArrowLeft aria-hidden className="size-6" />{t("helpBack")}
-        </button>
-        <button type="button" onClick={() => { if (!speak(question, lang)) headingRef.current?.focus(); }} className="flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-primary px-4 text-lg font-bold text-primary">
+        </Button>
+        <Button variant="unstyled" type="button" onClick={() => { if (!speak(question, lang)) headingRef.current?.focus(); }} className="flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-primary px-4 text-lg font-bold text-primary">
           <RotateCcw aria-hidden className="size-6" />{t("helpRepeat")}
-        </button>
+        </Button>
       </div>
 
       {(step === 2 || step === 3) && options.length > 8 && (
-        <label className="block">
+        <label className="block w-full">
           <span className="mb-1 flex items-center gap-2 text-lg font-semibold"><Search aria-hidden className="size-5" />{t("helpSearch")}</span>
           <input value={filter} onChange={(e) => setFilter(e.target.value)} className="min-h-14 w-full rounded-xl border-2 border-input bg-background px-4 text-xl" />
         </label>
       )}
 
-      {loading && <p className="flex items-center gap-2 text-lg"><Loader2 aria-hidden className="size-6 animate-spin" />{t("loading")}</p>}
-      {failed && <p role="alert" className="text-lg">{t("loadFailed")} <button type="button" onClick={() => void (step === 2 ? states.refetch() : lgas.refetch())} className="tap-target rounded-lg px-2 font-bold underline">{t("retry")}</button></p>}
+      {loading && <LoadingSkeleton />}
+      {failed && <p role="alert" className="text-lg">{t("loadFailed")} <Button variant="unstyled" type="button" onClick={() => void (step === 2 ? states.refetch() : lgas.refetch())} className="tap-target rounded-lg px-2 font-bold underline">{t("retry")}</Button></p>}
+
+      {!loading && !failed && visible.length === 0 && <p role="status" className="rounded-xl bg-muted p-4">{t("noSearchResults")}</p>}
 
       {heard && (
         <div role="alert" className="space-y-3 rounded-2xl border-2 border-primary bg-secondary p-5 text-secondary-foreground">
           <p className="text-2xl font-bold">{t("helpDidYouSay")} “{heard}”?</p>
           <div className="grid grid-cols-2 gap-3">
-            <button type="button" onClick={() => choose(heard)} className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-primary text-lg font-bold text-primary-foreground"><Check aria-hidden className="size-6" />{t("yes")}</button>
-            <button type="button" onClick={resetVoice} className="flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-primary bg-background text-lg font-bold text-primary"><X aria-hidden className="size-6" />{t("no")}</button>
+            <Button variant="unstyled" type="button" onClick={() => choose(heard)} className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-primary text-lg font-bold text-primary-foreground"><Check aria-hidden className="size-6" />{t("yes")}</Button>
+            <Button variant="unstyled" type="button" onClick={resetVoice} className="flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-primary bg-background text-lg font-bold text-primary"><X aria-hidden className="size-6" />{t("no")}</Button>
           </div>
         </div>
       )}
@@ -130,9 +134,9 @@ export function HelpScreen() {
           const Icon = step === 4 ? ACTIONS.find((a) => t(a.label) === o)?.icon : undefined;
           return (
             <li key={o}>
-              <button type="button" onClick={() => choose(o)} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 border-primary bg-card px-5 py-3 text-left text-xl font-bold hover:bg-secondary">
+              <Button variant="unstyled" type="button" onClick={() => choose(o)} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 border-primary bg-card px-5 py-3 text-left text-xl font-bold hover:bg-secondary">
                 {Icon && <Icon aria-hidden className="size-8 shrink-0 text-primary" />}{o}
-              </button>
+              </Button>
             </li>
           );
         })}

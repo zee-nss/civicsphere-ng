@@ -1,6 +1,8 @@
 import { useId, useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { CheckCircle2, ExternalLink, Loader2, MapPin, Send, ShieldAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { LoadingSkeleton } from "@/components/shell/LoadingSkeleton";
 import { api } from "@/lib/api";
 import type { ClaimChannel, ClaimResponse } from "@/lib/api-types";
 import { useAppSettings } from "@/lib/app-settings";
@@ -30,7 +32,7 @@ function ClaimResult({ res, onReset }: { res: ClaimResponse; onReset: () => void
         {res.similar_claims.length ? (
           <ul className="space-y-2">
             {res.similar_claims.map((c) => (
-              <li key={c.claim_id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-xl border-2 border-border p-3">
+              <li key={c.claim_id} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] rounded-xl border-2 border-border p-3">
                 <p className="min-w-0">{t("claimNumber")} #{c.claim_id} — {c.label ? `${t("reviewedAs")} "${c.label}"` : t("notYetReviewed")}</p>
                 <p className="shrink-0 font-semibold">{Math.round(c.similarity * 100)}% {t("similar")}</p>
               </li>
@@ -44,7 +46,7 @@ function ClaimResult({ res, onReset }: { res: ClaimResponse; onReset: () => void
       )}
       {res.note && <p className="rounded-xl bg-muted p-3">{res.note}</p>}
 
-      <button type="button" onClick={onReset} className="flex min-h-12 w-full items-center justify-center rounded-xl border-2 border-primary px-4 font-bold text-primary sm:w-auto">{t("checkAnother")}</button>
+      <Button variant="unstyled" type="button" onClick={onReset} className="flex min-h-12 w-full items-center justify-center rounded-xl border-2 border-primary px-4 font-bold text-primary sm:w-auto">{t("checkAnother")}</Button>
     </section>
   );
 }
@@ -138,11 +140,12 @@ export function RumoursScreen() {
             ) : <p className="mt-1 text-muted-foreground">{t("noUnitSelected")}</p>}
           </div>
 
-          <button type="submit" disabled={!text.trim() || claim.isPending}
+          <Button variant="unstyled" type="submit" disabled={!text.trim() || claim.isPending}
             className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-lg font-bold text-primary-foreground disabled:opacity-60 sm:w-auto">
             {claim.isPending ? <Loader2 aria-hidden className="size-6 animate-spin" /> : <Send aria-hidden className="size-6" />}{t("submitRumour")}
-          </button>
-          {claim.isError && <p role="alert" className="rounded-xl border-2 border-danger-border bg-danger p-4 font-semibold text-danger-foreground">{t("claimFailed")}</p>}
+          </Button>
+          {claim.isPending && <LoadingSkeleton />}
+          {claim.isError && <div role="alert" className="space-y-3 rounded-xl border-2 border-danger-border bg-danger p-4 text-danger-foreground"><p className="font-semibold">{t("claimFailed")}</p><Button variant="outline" onClick={() => claim.mutate()}>{t("retry")}</Button></div>}
         </form>
       )}
     </section>

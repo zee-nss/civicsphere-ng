@@ -31,8 +31,6 @@ export function HomeScreen() {
   return (
     <div className="space-y-8 pb-4 sm:space-y-10">
       <section aria-labelledby="home-title" className="relative isolate overflow-hidden rounded-3xl bg-primary text-primary-foreground">
-        <div aria-hidden className="absolute -right-20 -top-24 -z-10 size-72 rounded-full border-[36px] border-primary-foreground/10" />
-        <div aria-hidden className="absolute -bottom-28 left-1/3 -z-10 size-64 rounded-full border-[28px] border-primary-foreground/5" />
         <div className="grid gap-8 p-4 min-[380px]:p-6 sm:p-8 md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] md:items-center">
           <div>
             <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-primary-foreground/30 bg-primary-foreground/10 px-3 py-1.5 text-sm font-bold">
@@ -41,9 +39,9 @@ export function HomeScreen() {
             </p>
             <h1 id="home-title" className="wrap-anywhere font-display text-2xl font-extrabold leading-[1.08] tracking-tight min-[380px]:text-3xl sm:text-5xl">
               {t("homeTitle")}
-              <span className="mt-1 block text-accent">{t("homeTitleAccent")}</span>
+              <span className="mt-1 block text-primary-foreground">{t("homeTitleAccent")}</span>
             </h1>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-primary-foreground/90">{t("homeIntro")}</p>
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-primary-foreground">{t("homeIntro")}</p>
             <div className="mt-7 grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
               <Link to="/ask" className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-center text-lg font-bold text-accent-foreground transition-transform hover:-translate-y-0.5">
                 <MessageCircleQuestion aria-hidden className="size-6 shrink-0" />
