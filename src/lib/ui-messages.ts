@@ -71,7 +71,7 @@ const photoMessages = {
   "ha": {
     "photoAdd": "Ƙara hoto (ba dole ba)",
     "photoHint": "Kada ka ɗauki hoton fuskokin mutane, takardun zaɓe ko katin zaɓen kowa. Muna cire bayanan wuri da na kyamara. Masu bita kaɗai ne za su iya ganin hoton.",
-    "photoLimit": "Har zuwa hotuna 3.",
+    "photoLimit": "Har zuwa hotuna uku.",
     "photoRemove": "Cire hoto",
     "photoAdded": "An ƙara hoto",
     "photoFailed": "Ba mu iya ƙara wannan hoton ba. Gwada wani.",
@@ -83,7 +83,7 @@ const photoMessages = {
   "yo": {
     "photoAdd": "Fi fọ́tò kún un (kò pọn dandan)",
     "photoHint": "Má ṣe ya fọ́tò ojú ènìyàn, bébà ìdìbò tàbí káàdì ìdìbò ẹnikẹ́ni. A máa ń yọ ìwífún ibi tí o wà àti ti kámẹ́rà kúrò. Àwọn olùyẹ̀wò nìkan ló lè rí fọ́tò náà.",
-    "photoLimit": "Tó fọ́tò 3.",
+    "photoLimit": "Tó fọ́tò mẹ́ta.",
     "photoRemove": "Yọ fọ́tò kúrò",
     "photoAdded": "A ti fi fọ́tò kún un",
     "photoFailed": "A kò lè fi fọ́tò yẹn kún un. Gbìyànjú òmíràn.",
@@ -95,7 +95,7 @@ const photoMessages = {
   "ig": {
     "photoAdd": "Tinye foto (ọ bụghị iwu)",
     "photoHint": "Esela foto ihu mmadụ, akwụkwọ ntụ vootu ma ọ bụ kaadị ntuli aka onye ọ bụla. Anyị na-ewepụ ozi ebe ị nọ na nke igwefoto. Naanị ndị nyocha nwere ike ịhụ foto ahụ.",
-    "photoLimit": "Ruo foto 3.",
+    "photoLimit": "Ruo foto atọ.",
     "photoRemove": "Wepụ foto",
     "photoAdded": "Etinyela foto",
     "photoFailed": "Anyị enweghị ike itinye foto ahụ. Nwaa nke ọzọ.",
@@ -182,7 +182,7 @@ const reviewedMessages = {
     "aboutPrivacyTitle": "Sirrinka",
     "aboutPrivacyText": "Ba ma tambayar sunanka, lambar wayarka ko katin zaɓenka. Rahotanni ba su da suna; rasit ɗinka da lambar gogewa ana ajiye su a wannan na'ura kaɗai. Za ka iya goge rahotonka a kowane lokaci.",
     "aboutVoiceTitle": "Murya",
-    "aboutVoiceText": "YarnGPT, wani kamfani daban, ne ke mayar da rikodin ɗinka zuwa rubutu, ko sabar mu idan YarnGPT ba ya aiki. Ba ma ajiye rikodin ɗinka. Idan kana so, ka rubuta a maimakon haka.",
+    "aboutVoiceText": "YarnGPT, wani amfani daban, ne ke mayar da rikodin ɗinka zuwa rubutu, ko sabar mu idan YarnGPT ba ya aiki. Ba ma ajiye rikodin ɗinka. Idan kana so, ka rubuta a maimakon haka.",
     "aboutLanguagesTitle": "Harsuna",
     "aboutLanguagesText": "Kowane shafi da amsa suna samuwa a Turanci, Pidgin, Hausa, Yarbanci da Igbo, kuma masu jin harsunan sun duba su.",
     "aboutNonpartisanTitle": "Ba mu goyon bayan kowa",
