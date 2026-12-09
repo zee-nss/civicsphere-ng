@@ -19,3 +19,4 @@
 - Use Radix tabs/dialogs for keyboard navigation and focus restoration; after navigation AppShell focuses the page h1 and announces it via aria-live.
 - API next_page is handled in src/lib/next-page.ts (pure, tested) and shown only as NextPageButton; never navigate without a tap. Prefill (report category, rumour text) is memory-only and consumed once.
 - Keep the delayed voice notice in useVoiceWait and pass actual voice pending state to HoldToTalkButton; this shares timer cleanup between Ask and Help me without delaying typed requests.
+- Photo evidence: resize in src/lib/photo.ts; report photo Blobs live in the IndexedDB "photos" store with their op and upload after sync gives receipt+delete code, deleted after upload or with the report; claim upload_token stays in mutation memory only. Reviewer evidence is fetched with the header and shown via revoked object URLs.

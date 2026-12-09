@@ -29,7 +29,7 @@ describe("report submission rules", () => {
   it("accepts 1000 characters without collecting identity", async () => {
     render(<ReportScreen />);
     submit("x".repeat(1000));
-    await waitFor(() => expect(state.enqueue).toHaveBeenCalledWith({ pu_id: "SIM-00001", category: "queue_management", description: "x".repeat(1000), has_photo_evidence: false }));
+    await waitFor(() => expect(state.enqueue).toHaveBeenCalledWith({ pu_id: "SIM-00001", category: "queue_management", description: "x".repeat(1000), has_photo_evidence: false }, []));
   });
   it("rejects descriptions over 1000 characters", () => {
     render(<ReportScreen />);

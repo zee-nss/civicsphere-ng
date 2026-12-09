@@ -49,7 +49,7 @@ export interface ClaimRequest {
 }
 export type ClaimLabel = "false" | "true" | "misleading" | "unverifiable";
 export interface ClaimResponse {
-  status: "queued"; review_item_id: number; priority: number; suggested_label: ClaimLabel | null;
+  status: "queued"; review_item_id: number; upload_token?: string; priority: number; suggested_label: ClaimLabel | null;
   similar_claims: { claim_id: number; label: ClaimLabel | null; similarity: number }[]; note: string;
 }
 
@@ -99,8 +99,11 @@ export type QueueModule = "claim" | "result" | "observe";
 export interface QueueQuery { status?: string; module?: QueueModule; pu_id?: string; limit?: number }
 export interface QueueItem {
   id: number; module: QueueModule; pu_id: string; priority: number; summary: string; status: string;
+  photo_count?: number;
   receipt?: string | null; category?: ReportCategory | null; report_status?: "received" | "under_review" | "handled" | (string & {}) | null;
 }
+export interface PhotoUploadResponse { status: "stored"; photo_id: string; photos: number; max_photos: number; note?: string }
+export interface QueuePhotosResponse { items: { photo_id: string; width: number; height: number; created_at: string }[] }
 export interface QueueResponse { open_by_module: Partial<Record<QueueModule, number>>; items: QueueItem[] }
 export interface ResolveRequest { decision: "confirmed" | "dismissed" | "needs_followup"; note?: string }
 

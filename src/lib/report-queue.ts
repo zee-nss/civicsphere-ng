@@ -2,6 +2,8 @@
 import { ApiError, api } from "./api";
 import { requestHaptic } from "./haptics";
 import type { ReportCategory } from "./api-types";
+import { photoErrorKey } from "./photo";
+import type { PhotoMessageKey } from "./ui-messages";
 import { applySyncResult, MAX_BATCH, type QueuedOp } from "./sync-logic";
 
 export type { QueuedOp };
@@ -10,16 +12,19 @@ export interface StoredReceipt { receipt: string; operation_id: string; category
 const DB_NAME = "civicsphere";
 const OPS = "ops";
 const RECEIPTS = "receipts";
+const PHOTOS = "photos";
+export interface StoredPhoto { id: string; operation_id: string; receipt?: string; blob: Blob }
 const CLIENT_KEY = "civicsphere.client_id";
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 function db(): Promise<IDBDatabase> {
   dbPromise ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
+    const req = indexedDB.open(DB_NAME, 2);
     req.onupgradeneeded = () => {
       const d = req.result;
       if (!d.objectStoreNames.contains(OPS)) d.createObjectStore(OPS, { keyPath: "operation_id" });
       if (!d.objectStoreNames.contains(RECEIPTS)) d.createObjectStore(RECEIPTS, { keyPath: "receipt" });
+      if (!d.objectStoreNames.contains(PHOTOS)) d.createObjectStore(PHOTOS, { keyPath: "id" });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -41,6 +46,12 @@ async function tx<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectS
 export const listOps = async () => ((await tx<QueuedOp[]>(OPS, "readonly", (s) => s.getAll())) ?? []).sort((a, b) => a.client_timestamp.localeCompare(b.client_timestamp));
 export const listReceipts = async () => ((await tx<StoredReceipt[]>(RECEIPTS, "readonly", (s) => s.getAll())) ?? []).sort((a, b) => b.created_at.localeCompare(a.created_at));
 
+const listPhotos = async () => (await tx<StoredPhoto[]>(PHOTOS, "readonly", (s) => s.getAll())) ?? [];
+async function deletePhotosWhere(match: (p: StoredPhoto) => boolean) {
+  const photos = await listPhotos();
+  await tx(PHOTOS, "readwrite", (s) => { for (const p of photos) if (match(p)) s.delete(p.id); });
+}
+
 export function getClientId(): string {
   let id = localStorage.getItem(CLIENT_KEY);
   if (!id) {
@@ -51,16 +62,16 @@ export function getClientId(): string {
 }
 
 // --- change notifications -------------------------------------------------
-export interface QueueSnapshot { ops: QueuedOp[]; receipts: StoredReceipt[]; syncing: boolean; lastError: boolean; ready: boolean; storageError: boolean }
-let snapshot: QueueSnapshot = { ops: [], receipts: [], syncing: false, lastError: false, ready: false, storageError: false };
+export interface QueueSnapshot { photosWaiting: number; photoMessage: PhotoMessageKey | null; ops: QueuedOp[]; receipts: StoredReceipt[]; syncing: boolean; lastError: boolean; ready: boolean; storageError: boolean }
+let snapshot: QueueSnapshot = { photosWaiting: 0, photoMessage: null, ops: [], receipts: [], syncing: false, lastError: false, ready: false, storageError: false };
 const subs = new Set<() => void>();
 export const subscribeQueue = (fn: () => void) => (subs.add(fn), () => void subs.delete(fn));
 export const getQueueSnapshot = () => snapshot;
 const SERVER_SNAPSHOT: QueueSnapshot = snapshot;
 export const getServerSnapshot = () => SERVER_SNAPSHOT;
 async function refresh(patch: Partial<QueueSnapshot> = {}) {
-  const [ops, receipts] = await Promise.all([listOps(), listReceipts()]);
-  snapshot = { ...snapshot, ...patch, ops, receipts, ready: true, storageError: false };
+  const [ops, receipts, photos] = await Promise.all([listOps(), listReceipts(), listPhotos()]);
+  snapshot = { ...snapshot, ...patch, ops, receipts, photosWaiting: photos.length, ready: true, storageError: false };
   subs.forEach((f) => f());
 }
 function setFlags(patch: Partial<QueueSnapshot>) {
@@ -74,7 +85,7 @@ export async function loadSavedReports() {
 }
 
 // --- public actions ---------------------------------------------------------
-export async function enqueueReport(input: { pu_id: string; category: ReportCategory; description: string; has_photo_evidence: boolean }) {
+export async function enqueueReport(input: { pu_id: string; category: ReportCategory; description: string; has_photo_evidence: boolean }, photos: Blob[] = []) {
   const op: QueuedOp = {
     operation_id: crypto.randomUUID(),
     ...input,
@@ -82,7 +93,13 @@ export async function enqueueReport(input: { pu_id: string; category: ReportCate
     client_timestamp: new Date().toISOString(),
     state: "pending",
   };
-  await tx(OPS, "readwrite", (s) => s.put(op)); // saved before any network call
+  const d = await db();
+  await new Promise<void>((resolve, reject) => { // report and its photos saved together before any network call
+    const t = d.transaction([OPS, PHOTOS], "readwrite");
+    t.objectStore(OPS).put(op);
+    for (const blob of photos) t.objectStore(PHOTOS).put({ id: crypto.randomUUID(), operation_id: op.operation_id, blob } satisfies StoredPhoto);
+    t.oncomplete = () => resolve(); t.onerror = () => reject(t.error); t.onabort = () => reject(t.error);
+  });
   await refresh();
   void syncNow();
   return op;
@@ -90,6 +107,7 @@ export async function enqueueReport(input: { pu_id: string; category: ReportCate
 
 export async function discardOp(id: string) {
   await tx(OPS, "readwrite", (s) => s.delete(id));
+  await deletePhotosWhere((p) => p.operation_id === id);
   await refresh();
 }
 
@@ -101,6 +119,7 @@ export async function deleteStoredReport(receipt: StoredReceipt, deleteCode: str
     throw new Error("Report deletion was not confirmed");
   }
   await tx(RECEIPTS, "readwrite", (s) => s.put({ ...receipt, delete_code: deleteCode.trim(), deleted: true } satisfies StoredReceipt));
+  await deletePhotosWhere((p) => p.receipt === receipt.receipt || p.operation_id === receipt.operation_id);
   await refresh();
   requestHaptic("success");
 }
@@ -113,7 +132,7 @@ export function syncNow(): Promise<void> {
 
 async function doSync() {
   const pending = (await listOps()).filter((o) => o.state === "pending");
-  if (!pending.length) return refresh({ lastError: false });
+  if (!pending.length) { await uploadPhotos(); return refresh({ lastError: false }); }
   if (typeof navigator !== "undefined" && !navigator.onLine) return refresh();
   setFlags({ syncing: true });
   try {
@@ -125,7 +144,15 @@ async function doSync() {
       const byId = new Map(batch.map((o) => [o.operation_id, o]));
       const d = await db();
       await new Promise<void>((resolve, reject) => {
-        const t = d.transaction([OPS, RECEIPTS], "readwrite");
+        const t = d.transaction([OPS, RECEIPTS, PHOTOS], "readwrite");
+        const photoStore = t.objectStore(PHOTOS);
+        const allPhotos = photoStore.getAll();
+        allPhotos.onsuccess = () => {
+          for (const p of allPhotos.result as StoredPhoto[]) {
+            const r = out.receipts.find((x) => x.operation_id === p.operation_id);
+            if (r && !p.receipt) photoStore.put({ ...p, receipt: r.receipt });
+          }
+        };
         const ops = t.objectStore(OPS);
         const rec = t.objectStore(RECEIPTS);
         for (const r of out.receipts) {
@@ -147,11 +174,37 @@ async function doSync() {
       });
       if (out.receipts.length > 0) requestHaptic("receipt");
     }
+    await uploadPhotos();
     await refresh({ syncing: false, lastError: false });
   } catch (error) {
     if (!(error instanceof ApiError)) requestHaptic("error");
     await refresh({ syncing: false, lastError: true });
   }
+}
+
+/** Uploads saved photos whose report has a receipt and delete code; removes each Blob once done. */
+async function uploadPhotos() {
+  if (typeof navigator !== "undefined" && !navigator.onLine) return;
+  const photos = (await listPhotos()).filter((p) => p.receipt);
+  if (!photos.length) return;
+  const receipts = new Map((await listReceipts()).map((r) => [r.receipt, r]));
+  let message: PhotoMessageKey | null = null;
+  for (const p of photos) {
+    const rec = receipts.get(p.receipt!);
+    if (!rec?.delete_code || rec.deleted) { await tx(PHOTOS, "readwrite", (s) => s.delete(p.id)); continue; }
+    try {
+      await api.reportPhoto(rec.receipt, rec.delete_code, p.blob);
+      message ??= "photoAdded";
+      await tx(PHOTOS, "readwrite", (s) => s.delete(p.id));
+    } catch (error) {
+      const key = photoErrorKey(error);
+      if (key === null) break; // offline again: keep for the next sync
+      message = key;
+      await tx(PHOTOS, "readwrite", (s) => s.delete(p.id));
+    }
+  }
+  if (message) requestHaptic(message === "photoAdded" ? "success" : "error");
+  await refresh({ photoMessage: message });
 }
 
 /** Start background sync: on open, on "online", and every 30s while pending. */
@@ -162,6 +215,6 @@ export function startSyncLoop() {
   void loadSavedReports().then(async () => { if (!snapshot.storageError) await syncNow(); });
   window.addEventListener("online", () => void syncNow());
   window.setInterval(() => {
-    if (snapshot.ops.some((o) => o.state === "pending")) void syncNow();
+    if (snapshot.ops.some((o) => o.state === "pending") || snapshot.photosWaiting > 0) void syncNow();
   }, 30_000);
 }

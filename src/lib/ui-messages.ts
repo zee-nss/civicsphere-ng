@@ -67,10 +67,82 @@ const additionalEn = {
   voiceSetting: "Voice",
   voiceSettingHint: "Allow Hold to talk on Ask and Help me.",
   accessibilityBarrierHint: "Describe the barrier at the venue, for example no ramp or steps only.",
+  viewPhotos: "View photos",
+  photosReviewerWarning: "Photos may show people. Do not download or share them.",
 } as const;
 
-export type UiMessageKey = MessageKey | keyof typeof additionalEn;
+// Photo evidence keys, reviewed in all five languages; copied exactly from photo_ui_translations.json.
+const photoMessages = {
+  "en": {
+    "photoAdd": "Add a photo (optional)",
+    "photoHint": "Do not photograph faces, ballot papers or anyone's voter card. We remove the location and camera details. Only reviewers can see the photo.",
+    "photoLimit": "Up to 3 photos.",
+    "photoRemove": "Remove photo",
+    "photoAdded": "Photo added",
+    "photoFailed": "We could not add that photo. Try another one.",
+    "photoTooLarge": "That photo is too large. Try a smaller one.",
+    "photoWaiting": "The photo will be sent when you are back online.",
+    "photoAlt": "Photo you added",
+    "photoDemoNote": "Prototype: please use test photos only."
+  },
+  "pcm": {
+    "photoAdd": "Add picture (if you want)",
+    "photoHint": "No snap people face, ballot paper or anybody voter card. We go comot the location and camera details. Na only reviewers fit see the picture.",
+    "photoLimit": "You fit add up to 3 pictures.",
+    "photoRemove": "Remove picture",
+    "photoAdded": "Picture don enter",
+    "photoFailed": "We no fit add that picture. Try another one.",
+    "photoTooLarge": "That picture too big. Try smaller one.",
+    "photoWaiting": "We go send the picture when network come back.",
+    "photoAlt": "Picture wey you add",
+    "photoDemoNote": "Na prototype: abeg use only test pictures."
+  },
+  "ha": {
+    "photoAdd": "Ƙara hoto (ba dole ba)",
+    "photoHint": "Kada ka ɗauki hoton fuskokin mutane, takardun zaɓe ko katin zaɓen kowa. Muna cire bayanan wuri da na kyamara. Masu bita kaɗai ne za su iya ganin hoton.",
+    "photoLimit": "Har zuwa hotuna 3.",
+    "photoRemove": "Cire hoto",
+    "photoAdded": "An ƙara hoto",
+    "photoFailed": "Ba mu iya ƙara wannan hoton ba. Gwada wani.",
+    "photoTooLarge": "Hoton ya yi girma da yawa. Gwada ƙarami.",
+    "photoWaiting": "Za a aika hoton idan intanet ya dawo.",
+    "photoAlt": "Hoton da ka ƙara",
+    "photoDemoNote": "Samfuri ne: don Allah yi amfani da hotunan gwaji kawai."
+  },
+  "yo": {
+    "photoAdd": "Fi fọ́tò kún un (kò pọn dandan)",
+    "photoHint": "Má ṣe ya fọ́tò ojú ènìyàn, bébà ìdìbò tàbí káàdì ìdìbò ẹnikẹ́ni. A máa ń yọ ìwífún ibi tí o wà àti ti kámẹ́rà kúrò. Àwọn olùyẹ̀wò nìkan ló lè rí fọ́tò náà.",
+    "photoLimit": "Tó fọ́tò 3.",
+    "photoRemove": "Yọ fọ́tò kúrò",
+    "photoAdded": "A ti fi fọ́tò kún un",
+    "photoFailed": "A kò lè fi fọ́tò yẹn kún un. Gbìyànjú òmíràn.",
+    "photoTooLarge": "Fọ́tò yẹn ti tóbi jù. Gbìyànjú èyí tó kéré.",
+    "photoWaiting": "A ó fi fọ́tò náà ránṣẹ́ nígbà tí ẹ̀rọ ayélujára bá padà.",
+    "photoAlt": "Fọ́tò tí o fi kún un",
+    "photoDemoNote": "Àpẹẹrẹ ni: jọ̀wọ́ lo fọ́tò àyẹ̀wò nìkan."
+  },
+  "ig": {
+    "photoAdd": "Tinye foto (ọ bụghị iwu)",
+    "photoHint": "Esela foto ihu mmadụ, akwụkwọ ntụ vootu ma ọ bụ kaadị ntuli aka onye ọ bụla. Anyị na-ewepụ ozi ebe ị nọ na nke igwefoto. Naanị ndị nyocha nwere ike ịhụ foto ahụ.",
+    "photoLimit": "Ruo foto 3.",
+    "photoRemove": "Wepụ foto",
+    "photoAdded": "Etinyela foto",
+    "photoFailed": "Anyị enweghị ike itinye foto ahụ. Nwaa nke ọzọ.",
+    "photoTooLarge": "Foto ahụ buru oke ibu. Nwaa nke dị obere.",
+    "photoWaiting": "A ga-eziga foto ahụ mgbe ịntanetị laghachiri.",
+    "photoAlt": "Foto i tinyere",
+    "photoDemoNote": "Ọ bụ ihe nlereanya: biko jiri naanị foto nnwale."
+  }
+} as const;
+
+
+export type PhotoMessageKey = keyof typeof photoMessages.en;
+export type UiMessageKey = MessageKey | keyof typeof additionalEn | PhotoMessageKey;
 export function translateUi(lang: Lang, key: UiMessageKey, easyMode = false): string {
+  if (Object.prototype.hasOwnProperty.call(photoMessages.en, key)) {
+    const k = key as PhotoMessageKey;
+    return (photoMessages as Record<string, Record<PhotoMessageKey, string>>)[lang]?.[k] ?? photoMessages.en[k];
+  }
   if (Object.prototype.hasOwnProperty.call(additionalEn, key)) return additionalEn[key as keyof typeof additionalEn];
   return translate(lang, key as MessageKey, easyMode);
 }

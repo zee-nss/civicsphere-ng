@@ -1,3 +1,4 @@
+import { ReviewerPhotos } from "./ReviewerPhotos";
 import { useEffect, useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronRight, Clock, FileText, Flag, Loader2 } from "lucide-react";
@@ -150,6 +151,7 @@ export function ReportsSection({ onAuthError }: { onAuthError: () => void }) {
                 <p className="text-lg"><span className="font-semibold">{t("reportReceipt")}:</span> <span className="font-mono font-bold">{selected.receipt ?? "—"}</span></p>
                 <StatusBadge status={selected.report_status} />
                 <p className="text-lg">{selected.summary}</p>
+                <ReviewerPhotos item={selected} />
                 {saved === "review" && <p role="status" className="font-semibold text-primary">{t("reportUnderReviewSaved")}</p>}
                 <div>
                   <label htmlFor={ids.note} className="block text-lg font-semibold">{t("reportNoteLabel")}</label>

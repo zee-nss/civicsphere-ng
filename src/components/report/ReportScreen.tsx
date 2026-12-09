@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { ReceiptRow } from "./ReceiptRow";
 import { LoadingSkeleton } from "@/components/shell/LoadingSkeleton";
 import { takeReportCategory } from "@/lib/next-page";
+import { PhotoPicker } from "@/components/photo/PhotoPicker";
 
 export const CATEGORIES: ReportCategory[] = [
   "queue_management", "logistics_delay", "intimidation", "positive_practice",
@@ -21,11 +22,11 @@ const MAX = 1000;
 
 export function ReportScreen() {
   const { t, selectedUnitId } = useAppSettings();
-  const { ops, receipts, syncing, lastError, ready, storageError } = useReportQueue();
-  const ids = { cat: useId(), desc: useId(), photo: useId() };
+  const { ops, receipts, syncing, lastError, ready, storageError, photosWaiting, photoMessage } = useReportQueue();
+  const ids = { cat: useId(), desc: useId() };
   const [category, setCategory] = useState<ReportCategory | "">(() => takeReportCategory() ?? "");
   const [description, setDescription] = useState("");
-  const [photo, setPhoto] = useState(false);
+  const [photos, setPhotos] = useState<Blob[]>([]);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -38,8 +39,8 @@ export function ReportScreen() {
     setSaved(false);
     setSaveFailed(false);
     try {
-      await enqueueReport({ pu_id: selectedUnitId, category, description: description.trim(), has_photo_evidence: photo });
-      setCategory(""); setDescription(""); setPhoto(false); setSaved(true);
+      await enqueueReport({ pu_id: selectedUnitId, category, description: description.trim(), has_photo_evidence: photos.length > 0 }, photos);
+      setCategory(""); setDescription(""); setPhotos([]); setSaved(true);
       requestHaptic("success");
     } catch {
       setSaveFailed(true);
@@ -94,20 +95,15 @@ export function ReportScreen() {
           <p id={`${ids.desc}-count`} className="text-right text-sm text-muted-foreground">{MAX - description.length} {t("charsLeft")}</p>
         </div>
 
-        <div className="flex items-start gap-3">
-          <input id={ids.photo} type="checkbox" checked={photo} onChange={(e) => setPhoto(e.target.checked)} aria-describedby={`${ids.photo}-hint`}
-            className="mt-1 size-7 shrink-0 accent-primary" />
-          <div>
-            <label htmlFor={ids.photo} className="text-lg font-semibold">{t("photoEvidence")}</label>
-            <p id={`${ids.photo}-hint`} className="text-sm text-muted-foreground">{t("photoHint")}</p>
-          </div>
-        </div>
+        <PhotoPicker photos={photos} onChange={setPhotos} />
 
         <Button type="submit" disabled={!canSubmit}
           className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-lg font-bold text-primary-foreground disabled:opacity-60 sm:w-auto">
           {saving ? <Loader2 aria-hidden className="size-6 animate-spin" /> : <Send aria-hidden className="size-6" />}{t("submitReport")}
         </Button>
         <p role="status" aria-live="polite" className="font-semibold text-primary">{saved ? t("reportSaved") : ""}</p>
+        {photosWaiting > 0 && <p role="status" className="font-semibold">{t("photoWaiting")}</p>}
+        {photoMessage && photosWaiting === 0 && <p role="status" className={photoMessage === "photoAdded" ? "font-semibold text-primary" : "font-semibold text-destructive"}>{t(photoMessage)}</p>}
         {saveFailed && <p role="alert" className="rounded-xl border-2 border-danger-border bg-danger p-4 font-semibold text-danger-foreground">{t("reportSaveFailed")}</p>}
       </form>
 

@@ -49,7 +49,7 @@ function kindForStatus(s: number): ApiErrorKind {
 
 type Query = Record<string, string | number | undefined>;
 
-interface ReqOpts { method?: "GET" | "POST"; body?: unknown; form?: FormData; query?: Query; admin?: boolean; silent?: boolean; timeoutMs?: number }
+interface ReqOpts { blob?: boolean; method?: "GET" | "POST"; body?: unknown; form?: FormData; query?: Query; admin?: boolean; silent?: boolean; timeoutMs?: number }
 
 async function request<R>(path: string, opts: ReqOpts = {}): Promise<R> {
   const url = new URL(`${API_BASE_URL}/v1${path}`);
@@ -74,6 +74,7 @@ async function request<R>(path: string, opts: ReqOpts = {}): Promise<R> {
     emit(err);
     throw err;
   }
+  if (res.ok && opts.blob) return (await res.blob()) as R;
   const text = await res.text();
   let data: unknown = null;
   try {
@@ -138,6 +139,20 @@ export const api = {
   checkResult: (body: T.ResultCheckRequest) => request<T.ResultCheckResponse>("/result/check", { method: "POST", body, admin: true }),
   resultFlags: (q: T.ResultFlagsQuery = {}) => request<T.StoredFlagsResponse>("/result/flags", { query: { ...q }, admin: true }),
   scanResults: () => request<T.ResultScanResponse>("/result/scan", { method: "POST", admin: true }),
+
+  // Photo evidence (callers show their own messages)
+  reportPhoto: (receipt: string, deleteCode: string, photo: Blob) => {
+    const form = new FormData();
+    form.append("receipt", receipt); form.append("delete_code", deleteCode); form.append("photo", photo, "photo.jpg");
+    return request<T.PhotoUploadResponse>("/report/photo", { method: "POST", form, silent: true, timeoutMs: 60_000 });
+  },
+  claimPhoto: (reviewItemId: number, uploadToken: string, photo: Blob) => {
+    const form = new FormData();
+    form.append("review_item_id", String(reviewItemId)); form.append("upload_token", uploadToken); form.append("photo", photo, "photo.jpg");
+    return request<T.PhotoUploadResponse>("/claim/photo", { method: "POST", form, silent: true, timeoutMs: 60_000 });
+  },
+  queuePhotos: (id: number) => request<T.QueuePhotosResponse>(`/queue/${id}/photos`, { admin: true }),
+  evidence: (photoId: string) => request<Blob>(`/evidence/${encodeURIComponent(photoId)}`, { admin: true, blob: true, timeoutMs: 30_000 }),
 
   // Review queue
   queue: (q: T.QueueQuery = {}) => request<T.QueueResponse>("/queue", { query: { status: "open", ...q }, admin: true }),

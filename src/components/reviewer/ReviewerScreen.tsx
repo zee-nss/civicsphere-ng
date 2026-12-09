@@ -1,3 +1,4 @@
+import { ReviewerPhotos } from "./ReviewerPhotos";
 import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -238,6 +239,7 @@ function QueueSection({ onAuthError }: { onAuthError: () => void }) {
               </DrawerHeader>
               <div className="space-y-5">
                 <p className="text-lg">{selected.summary}</p>
+                <ReviewerPhotos item={selected} />
                 <PriorityBar value={selected.priority} />
                 <div>
                   <label htmlFor={noteId} className="block text-lg font-semibold">{t("reviewerNote")}</label>
