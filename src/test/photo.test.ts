@@ -17,7 +17,7 @@ describe("photo evidence", () => {
   });
   it("shows the reviewed wording per language", () => {
     expect(translateUi("ha", "photoAdd")).toBe("Ƙara hoto (ba dole ba)");
-    expect(translateUi("yo", "photoLimit")).toBe("Tó fọ́tò 3.");
+    expect(translateUi("yo", "photoLimit")).toBe("Tó fọ́tò mẹ́ta.");
     expect(translateUi("en", "photoHint")).toMatch(/^Do not photograph faces/);
   });
 });
