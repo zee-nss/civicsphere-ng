@@ -122,6 +122,18 @@ export function AskScreen() {
         <p className="mt-2 text-lg text-muted-foreground">{t("askIntro")}</p>
       </div>
 
+      <HoldToTalkButton
+        autoFocus={micReady}
+        disabled={busy}
+        processing={voice.isPending}
+        onAudio={onAudio}
+        onUnavailable={() => setVoiceError("voiceUnavailable")}
+        onError={(reason) => {
+          setVoiceError(reason === "too_large" ? "voiceTooLarge" : "voiceFailed");
+          requestHaptic("error");
+        }}
+      />
+
       <form onSubmit={onSubmit} className="space-y-3">
         <label htmlFor={inputId} className="block text-lg font-semibold">{t("askLabel")}</label>
         <textarea
@@ -154,38 +166,6 @@ export function AskScreen() {
           {ask.isPending ? t("askSending") : t("askSend")}
         </Button>
       </form>
-
-      {(
-        <HoldToTalkButton
-          autoFocus={micReady}
-          disabled={busy}
-          processing={voice.isPending}
-          onAudio={onAudio}
-          onUnavailable={() => setVoiceError("voiceUnavailable")}
-          onError={(reason) => {
-            setVoiceError(reason === "too_large" ? "voiceTooLarge" : "voiceFailed");
-            requestHaptic("error");
-          }}
-        />
-      )}
-
-      <div>
-        <h2 className="mb-2 font-semibold">{t("askStarters")}</h2>
-        <ul className="flex flex-wrap gap-2">
-          {STARTERS.map((key) => (
-            <li key={key}>
-              <Button variant="unstyled"
-                type="button"
-                onClick={() => submit(t(key))}
-                disabled={busy}
-                className="min-h-12 rounded-full border-2 border-primary bg-secondary px-4 text-base font-semibold text-secondary-foreground hover:bg-primary hover:text-primary-foreground disabled:opacity-60"
-              >
-                {t(key)}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      </div>
 
       <div role="status" aria-live="polite" className="sr-only">
         {ask.isPending ? t("askSending") : voice.isPending ? t("voiceSending") : ""}
@@ -225,6 +205,24 @@ export function AskScreen() {
       )}
 
       {result && <AnswerCard res={result} />}
+
+      <div>
+        <h2 className="mb-2 font-semibold">{t("askStarters")}</h2>
+        <ul className="flex flex-wrap gap-2">
+          {STARTERS.map((key) => (
+            <li key={key}>
+              <Button variant="unstyled"
+                type="button"
+                onClick={() => submit(t(key))}
+                disabled={busy}
+                className="min-h-12 rounded-full border-2 border-primary bg-secondary px-4 text-base font-semibold text-secondary-foreground hover:bg-primary hover:text-primary-foreground disabled:opacity-60"
+              >
+                {t(key)}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </div>
 
       {recent.length > 0 && (
         <div>
