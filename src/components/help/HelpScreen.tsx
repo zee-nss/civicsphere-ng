@@ -11,6 +11,10 @@ import { speak, stopSpeaking } from "@/lib/speech";
 import { LoadingSkeleton } from "@/components/shell/LoadingSkeleton";
 import { Button } from "@/components/ui/button";
 import { HoldToTalkButton } from "@/components/ask/HoldToTalkButton";
+import { AnswerCard } from "@/components/ask/AnswerCard";
+import { NextPageButton } from "@/components/shell/NextPageButton";
+import { parseNextPage } from "@/lib/next-page";
+import type { AskResponse } from "@/lib/api-types";
 
 const TOTAL = 4;
 const ACTIONS: { id: HelpAction; label: MessageKey; icon: LucideIcon; to: "/unit" | "/ask" | "/report" | "/rumours" | "/receipts" }[] = [
@@ -33,6 +37,7 @@ export function HelpScreen() {
   const [voiceTranscript, setVoiceTranscript] = useState<VoiceTranscribeResponse | null>(null);
   const [noMatch, setNoMatch] = useState(false);
   const [voiceMsg, setVoiceMsg] = useState<MessageKey | null>(null);
+  const [answer, setAnswer] = useState<AskResponse | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const states = useQuery({ queryKey: ["geo", "states"], queryFn: api.states, staleTime: Infinity, enabled: step >= 2 });
@@ -57,7 +62,7 @@ export function HelpScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, lang]);
 
-  const resetVoice = () => { setHeard(null); setNoMatch(false); setVoiceMsg(null); setVoiceTranscript(null); };
+  const resetVoice = () => { setHeard(null); setNoMatch(false); setVoiceMsg(null); setVoiceTranscript(null); setAnswer(null); askQ.reset(); };
 
   const choose = (option: string) => {
     resetVoice();
@@ -76,14 +81,24 @@ export function HelpScreen() {
 
   const back = () => { resetVoice(); setFilter(""); setStep((s) => Math.max(1, s - 1)); };
 
+  const askQ = useMutation({
+    mutationFn: (question: string) => api.ask({ text: question, language: lang }),
+    onSuccess: (res) => setAnswer(res),
+    onError: () => setNoMatch(true),
+  });
+
   const transcribe = useMutation({
     mutationFn: ({ audio, filename }: { audio: Blob; filename: string }) => api.voiceTranscribe({ audio, filename, language: lang }),
     onSuccess: (res) => {
       setVoiceTranscript(res);
       const match = matchOption(res.transcript ?? "", options);
       setHeard(match);
-      setNoMatch(!match);
-      if (readAnswersAloud) speak(match ? `${t("helpDidYouSay")} ${match}?` : t("helpTapOne"), lang);
+      const said = (res.transcript ?? "").trim();
+      if (match) { if (readAnswersAloud) speak(`${t("helpDidYouSay")} ${match}?`, lang); return; }
+      if (!said) { setNoMatch(true); if (readAnswersAloud) speak(t("helpTapOne"), lang); return; }
+      if (readAnswersAloud) speak(`${t("helpDidYouSay")} ${said}?`, lang);
+      // No fixed option matched: offer next_page, or answer the spoken question.
+      if (!parseNextPage(res.next_page)) askQ.mutate(said);
     },
     onError: (error) => setVoiceMsg(error instanceof ApiError && error.status === 503 ? "voiceUnavailable" : error instanceof ApiError && error.status === 413 ? "voiceTooLarge" : "voiceUnclear"),
   });
@@ -127,6 +142,21 @@ export function HelpScreen() {
           {voiceTranscript.stt_engine === "naijavox" && <p className="text-sm text-muted-foreground">{t("sttLocal")}</p>}
         </section>
       )}
+      {voiceTranscript && !heard && voiceTranscript.transcript.trim() && (() => {
+        const said = voiceTranscript.transcript.trim();
+        const next = parseNextPage(voiceTranscript.next_page);
+        const saveChoice = () => { if (state && lga) saveHelpChoice({ state, lga, action: "unit" }); };
+        const answerNext = answer ? parseNextPage(answer.next_page) : null;
+        return (
+          <div className="space-y-4">
+            <p role="status" className="text-2xl font-bold">{t("helpDidYouSay")} “{said}”?</p>
+            {next && <NextPageButton next={next} words={said} onBeforeGo={saveChoice} />}
+            {askQ.isPending && <LoadingSkeleton />}
+            {answer && <AnswerCard res={answer} />}
+            {answerNext && <NextPageButton next={answerNext} words={said} onBeforeGo={saveChoice} />}
+          </div>
+        );
+      })()}
       {heard && (
         <div role="alert" className="space-y-3 rounded-2xl border-2 border-primary bg-secondary p-5 text-secondary-foreground">
           <p className="text-2xl font-bold">{t("helpDidYouSay")} “{heard}”?</p>

@@ -112,9 +112,7 @@ export function AnswerCard({ res }: { res: AskResponse }) {
       {res.status === "handoff" && (
         <article className={`${cardBase} border-accent bg-card`}>
           <h2 id="answer-heading" className="text-lg font-bold">{t("handoffHeading")}</h2>
-          {res.text && <p className="text-lg" lang={res.answer_language}>{res.text}</p>}
-          {res.audio_url && <AudioButton path={res.audio_url} />}
-          <div className="grid gap-3 sm:grid-cols-2">
+          {!res.next_page && <div className="grid gap-3 sm:grid-cols-2">
             {res.module !== "observe" && (
               <Link to="/rumours" className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-lg font-bold text-primary-foreground">
                 <SearchCheck aria-hidden className="size-6" />{t("handoffClaim")}
@@ -125,7 +123,7 @@ export function AnswerCard({ res }: { res: AskResponse }) {
                 <Megaphone aria-hidden className="size-6" />{t("handoffObserve")}
               </Link>
             )}
-          </div>
+          </div>}
         </article>
       )}
     </section>

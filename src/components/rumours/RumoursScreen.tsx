@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent } from "react";
+import { takeClaimText } from "@/lib/next-page";
 import { useMutation } from "@tanstack/react-query";
 import { CheckCircle2, ExternalLink, Loader2, MapPin, Send, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -54,7 +55,7 @@ function ClaimResult({ res, onReset }: { res: ClaimResponse; onReset: () => void
 export function RumoursScreen() {
   const { t, lang, selectedUnitId } = useAppSettings();
   const ids = { text: useId(), lang: useId(), ch: useId(), media: useId(), spread: useId(), unit: useId() };
-  const [text, setText] = useState("");
+  const [text, setText] = useState(() => takeClaimText() ?? "");
   const [language, setLanguage] = useState<Lang | "">("");
   const [channel, setChannel] = useState<ClaimChannel>("whatsapp");
   const [media, setMedia] = useState(false);

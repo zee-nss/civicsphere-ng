@@ -1,5 +1,6 @@
 // Types for the CivicSphere NG API contract (all paths under /v1).
 import type { Lang } from "./i18n";
+import type { NextPage } from "./next-page";
 
 export type Language = Lang;
 
@@ -24,11 +25,12 @@ export interface AskResponse {
   margin: number | null;
   advisories: Advisory[];
   audio_url: string | null;
+  next_page?: NextPage | null;
 }
 export interface VoiceAskRequest { audio: Blob; language: Language; pu_id?: string; filename?: string }
 export interface VoiceTranscribeRequest { audio: Blob; language: Language; filename?: string }
 export type SttEngine = "yarngpt" | "naijavox";
-export interface VoiceTranscribeResponse { transcript: string; language?: Language; stt_engine?: SttEngine; confirm_transcript?: boolean }
+export interface VoiceTranscribeResponse { transcript: string; language?: Language; stt_engine?: SttEngine; confirm_transcript?: boolean; next_page?: NextPage | null }
 export interface VoiceAskResponse extends AskResponse { transcript: string; confirm_transcript: boolean; stt_engine?: SttEngine }
 
 export interface ListResponse<T> { items: T[]; note?: string }

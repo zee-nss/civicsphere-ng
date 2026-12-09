@@ -16,5 +16,6 @@
 - Keep supplemental UI labels in src/lib/ui-messages.ts and delegate reviewed keys unchanged to src/lib/i18n.ts; this preserves the reviewed source exactly while allowing new features with English fallback.
 - Demo uses the shared API and IndexedDB-first reporting; only resolve the claim ID and receipt-matched report created by the current demo run, then reread the spine and receipt instead of faking outcomes.
 - Warm public shell pages and brand assets only after guarded published-worker registration; precache local Noto Sans fonts and never cache API or reviewer responses, so offline navigation does not expose stale private data.
-- Use Radix tabs/dialogs for keyboard navigation and focus restoration; keep route focus on the primary landmark after navigation.
+- Use Radix tabs/dialogs for keyboard navigation and focus restoration; after navigation AppShell focuses the page h1 and announces it via aria-live.
+- API next_page is handled in src/lib/next-page.ts (pure, tested) and shown only as NextPageButton; never navigate without a tap. Prefill (report category, rumour text) is memory-only and consumed once.
 - Keep the delayed voice notice in useVoiceWait and pass actual voice pending state to HoldToTalkButton; this shares timer cleanup between Ask and Help me without delaying typed requests.

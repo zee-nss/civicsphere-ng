@@ -29,10 +29,20 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const mainRef = useRef<HTMLElement>(null);
   const previousPath = useRef(pathname);
+  const [pageAnnouncement, setPageAnnouncement] = useState("");
   useEffect(() => {
     if (previousPath.current === pathname) return;
     previousPath.current = pathname;
-    mainRef.current?.focus();
+    const frame = requestAnimationFrame(() => {
+      const heading = mainRef.current?.querySelector<HTMLElement>("h1");
+      if (heading) {
+        if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
+        heading.classList.add("outline-hidden");
+        heading.focus();
+        setPageAnnouncement(heading.textContent?.trim() ?? "");
+      } else mainRef.current?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
   }, [pathname]);
   const navigate = useNavigate();
   const goBack = () => {
@@ -50,6 +60,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
+      <div role="status" aria-live="polite" className="sr-only">{pageAnnouncement}</div>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground">
         {t("skipToContent")}
       </a>

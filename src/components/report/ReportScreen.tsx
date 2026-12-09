@@ -10,6 +10,7 @@ import { requestHaptic } from "@/lib/haptics";
 import { Button } from "@/components/ui/button";
 import { ReceiptRow } from "./ReceiptRow";
 import { LoadingSkeleton } from "@/components/shell/LoadingSkeleton";
+import { takeReportCategory } from "@/lib/next-page";
 
 export const CATEGORIES: ReportCategory[] = [
   "queue_management", "logistics_delay", "intimidation", "positive_practice",
@@ -22,7 +23,7 @@ export function ReportScreen() {
   const { t, selectedUnitId } = useAppSettings();
   const { ops, receipts, syncing, lastError, ready, storageError } = useReportQueue();
   const ids = { cat: useId(), desc: useId(), photo: useId() };
-  const [category, setCategory] = useState<ReportCategory | "">("");
+  const [category, setCategory] = useState<ReportCategory | "">(() => takeReportCategory() ?? "");
   const [description, setDescription] = useState("");
   const [photo, setPhoto] = useState(false);
   const [saving, setSaving] = useState(false);

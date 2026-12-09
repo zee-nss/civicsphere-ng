@@ -11,6 +11,8 @@ import { LoadingSkeleton } from "@/components/shell/LoadingSkeleton";
 import { AnswerCard } from "./AnswerCard";
 import { HoldToTalkButton } from "./HoldToTalkButton";
 import { takeAskMic } from "@/lib/help-match";
+import { parseNextPage } from "@/lib/next-page";
+import { NextPageButton } from "@/components/shell/NextPageButton";
 
 const STARTERS: MessageKey[] = ["starter1", "starter2", "starter3", "starter4", "starter5"];
 const MAX_RECENT = 5;
@@ -205,6 +207,7 @@ export function AskScreen() {
       )}
 
       {result && <AnswerCard res={result} />}
+      {result && (() => { const next = parseNextPage(result.next_page); return next ? <NextPageButton next={next} words={voiceResult?.transcript ?? ask.variables ?? text} /> : null; })()}
 
       <div>
         <h2 className="mb-2 font-semibold">{t("askStarters")}</h2>
