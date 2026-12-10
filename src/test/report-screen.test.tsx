@@ -18,7 +18,7 @@ function submit(description: string) {
 }
 
 describe("report submission rules", () => {
-  beforeEach(() => { state.unit = "SIM-00001"; state.enqueue.mockClear(); });
+  beforeEach(() => { state.unit = "SIM-00001"; state.enqueue.mockReset(); state.enqueue.mockResolvedValue({}); });
   afterEach(cleanup);
   it("requires the active unit", () => {
     state.unit = "";
@@ -42,5 +42,14 @@ describe("report submission rules", () => {
     expect(screen.queryByText("Describe the barrier at the venue, for example no ramp or steps only.")).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("What happened?"), { target: { value: "accessibility_barrier" } });
     expect(screen.getByText("Describe the barrier at the venue, for example no ramp or steps only.")).toBeVisible();
+  });
+  it("ends the saving state and retains the form when saving fails", async () => {
+    state.enqueue.mockRejectedValue(new Error("Device storage unavailable"));
+    render(<ReportScreen />);
+    submit("Long queue");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save and send report" })).toBeEnabled());
+    expect(screen.getByLabelText("Short description")).toHaveValue("Long queue");
+    expect(screen.getByRole("button", { name: "Save and send report" }).querySelector(".animate-spin")).toBeNull();
+    expect(screen.getAllByRole("alert").length).toBeGreaterThan(0);
   });
 });

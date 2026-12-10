@@ -144,7 +144,7 @@ export const api = {
   reportPhoto: (receipt: string, deleteCode: string, photo: Blob) => {
     const form = new FormData();
     form.append("receipt", receipt); form.append("delete_code", deleteCode); form.append("photo", photo, "photo.jpg");
-    return request<T.PhotoUploadResponse>("/report/photo", { method: "POST", form, silent: true, timeoutMs: 60_000 });
+    return request<T.PhotoUploadResponse>("/report/photo", { method: "POST", form, silent: true, timeoutMs: 15_000 });
   },
   claimPhoto: (reviewItemId: number, uploadToken: string, photo: Blob) => {
     const form = new FormData();

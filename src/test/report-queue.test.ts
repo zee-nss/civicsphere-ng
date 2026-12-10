@@ -1,4 +1,5 @@
 import { IDBFactory } from "fake-indexeddb";
+import { Blob as NodeBlob } from "node:buffer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const input = { pu_id: "SIM-00001", category: "queue_management" as const, description: "Long queue", has_photo_evidence: false };
@@ -11,7 +12,7 @@ describe("offline report storage and deletion", () => {
     vi.stubGlobal("indexedDB", new IDBFactory());
     Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
   it("persists a UUID operation before any network call and keeps it offline", async () => {
     const fetchMock = vi.fn();
@@ -35,6 +36,18 @@ describe("offline report storage and deletion", () => {
     vi.stubGlobal("indexedDB", new IDBFactory());
     await queue.loadSavedReports();
     expect(queue.getQueueSnapshot()).toMatchObject({ ready: true, storageError: false, ops: [], receipts: [] });
+  });
+
+  it("ends saved-report loading after 5 seconds when the database never answers", async () => {
+    vi.stubGlobal("indexedDB", { open: () => ({}) });
+    const queue = await import("@/lib/report-queue");
+    vi.useFakeTimers();
+    const loading = queue.loadSavedReports();
+    await vi.advanceTimersByTimeAsync(4_999);
+    expect(queue.getQueueSnapshot().ready).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await loading;
+    expect(queue.getQueueSnapshot()).toMatchObject({ ready: true, storageError: true, syncing: false });
   });
 
   it("sends saved operations with a persistent client ID and stores both codes", async () => {
@@ -84,5 +97,83 @@ describe("offline report storage and deletion", () => {
     fetchMock.mockResolvedValue(response({ detail: "wrong code" }, 403));
     await expect(queue.deleteStoredReport({ ...receipt, receipt: "RCPT-456" }, receipt.delete_code)).rejects.toThrow();
     expect((await queue.listReceipts()).some((r) => r.receipt === "RCPT-456")).toBe(false);
+  });
+
+  it("sends online when storage fails and exposes both codes without persistence", async () => {
+    vi.stubGlobal("indexedDB", { open: () => { throw new Error("Storage unavailable"); } });
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
+    vi.stubGlobal("fetch", vi.fn(async (_url: unknown, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body));
+      const id = body.operations[0].operation_id;
+      return response({ accepted: [id], receipts: { [id]: "RCPT-FALLBACK" }, delete_codes: { [id]: "DEL-FALLBACK" } });
+    }));
+    const queue = await import("@/lib/report-queue");
+    await queue.enqueueReport(input);
+    expect(queue.getQueueSnapshot()).toMatchObject({ ready: true, syncing: false, storageError: true, ops: [], receipts: [expect.objectContaining({ receipt: "RCPT-FALLBACK", delete_code: "DEL-FALLBACK" })] });
+  });
+
+  it("fails clearly offline when storage cannot save instead of hanging", async () => {
+    vi.stubGlobal("indexedDB", { open: () => { throw new Error("Storage unavailable"); } });
+    const queue = await import("@/lib/report-queue");
+    await expect(queue.enqueueReport(input, [new Blob(["photo"])] )).rejects.toThrow("Cannot save an offline report");
+    expect(queue.getQueueSnapshot()).toMatchObject({ ready: true, syncing: false, storageError: true });
+  });
+
+  it("stores a photo Blob separately offline and publishes the receipt before a slow upload", async () => {
+    vi.stubGlobal("Blob", NodeBlob); // Node structuredClone supports native Blobs, not jsdom's wrapper.
+    const queue = await import("@/lib/report-queue");
+    const photo = new Blob(["test-photo"], { type: "image/jpeg" });
+    const op = await queue.enqueueReport({ ...input, has_photo_evidence: true }, [photo]);
+    await queue.syncNow();
+    const { reportTransaction } = await import("@/lib/report-db");
+    const stored = await reportTransaction(["photos"], "readonly", (t) => t.objectStore("photos").getAll());
+    expect(stored?.[0]?.blob).toBeInstanceOf(Blob);
+    expect(await stored?.[0]?.blob.text()).toBe("test-photo");
+    expect(await queue.listOps()).toEqual([op]);
+    expect(op).not.toHaveProperty("photos");
+    const { api } = await import("@/lib/api");
+    let releasePhoto: ((value: Awaited<ReturnType<typeof api.reportPhoto>>) => void) | undefined;
+    const upload = vi.spyOn(api, "reportPhoto").mockImplementation(() => new Promise((resolve) => { releasePhoto = resolve; }));
+    const fetchMock = vi.fn(async () => {
+      return response({ accepted: [op.operation_id], receipts: { [op.operation_id]: "RCPT-PHOTO" }, delete_codes: { [op.operation_id]: "DEL-PHOTO" } });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
+    await queue.syncNow();
+    await vi.waitFor(() => expect(releasePhoto).toBeDefined());
+    expect(queue.getQueueSnapshot()).toMatchObject({ syncing: false, ops: [], receipts: [expect.objectContaining({ receipt: "RCPT-PHOTO", delete_code: "DEL-PHOTO" })] });
+    releasePhoto?.({ status: "stored", photo_id: "photo-1", photos: 1, max_photos: 3 });
+    await vi.waitFor(() => expect(queue.getQueueSnapshot().photosWaiting).toBe(0));
+    expect(queue.getQueueSnapshot().photoResults[0]?.message).toBe("photoAdded");
+    expect(upload).toHaveBeenCalledWith("RCPT-PHOTO", "DEL-PHOTO", photo);
+    upload.mockRestore();
+  });
+
+  it("keeps the accepted report and reports each failed photo separately", async () => {
+    const queue = await import("@/lib/report-queue");
+    const op = await queue.enqueueReport({ ...input, has_photo_evidence: true }, [new Blob(["photo"])]);
+    await queue.syncNow();
+    vi.stubGlobal("fetch", vi.fn(async (url: unknown) => String(url).endsWith("/report/photo") ? response({ detail: "not_an_image" }, 422) : response({ accepted: [op.operation_id], receipts: { [op.operation_id]: "RCPT-FAIL" }, delete_codes: { [op.operation_id]: "DEL-FAIL" } })));
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
+    await queue.syncNow();
+    await vi.waitFor(() => expect(queue.getQueueSnapshot().photoResults[0]?.message).toBe("photoFailed"));
+    expect(queue.getQueueSnapshot()).toMatchObject({ syncing: false, ops: [], receipts: [expect.objectContaining({ receipt: "RCPT-FAIL", delete_code: "DEL-FAIL" })] });
+  });
+  it("times out a stuck photo without keeping the report spinner active", async () => {
+    const queue = await import("@/lib/report-queue");
+    const op = await queue.enqueueReport({ ...input, has_photo_evidence: true }, [new Blob(["photo"])]);
+    await queue.syncNow();
+    const { api } = await import("@/lib/api");
+    const upload = vi.spyOn(api, "reportPhoto").mockImplementation(() => new Promise(() => {}));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response({ accepted: [op.operation_id], receipts: { [op.operation_id]: "RCPT-TIMEOUT" }, delete_codes: { [op.operation_id]: "DEL-TIMEOUT" } })));
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await queue.syncNow();
+    await vi.waitFor(() => expect(upload).toHaveBeenCalled());
+    expect(queue.getQueueSnapshot().syncing).toBe(false);
+    await vi.advanceTimersByTimeAsync(15_000);
+    await vi.waitFor(() => expect(queue.getQueueSnapshot().photoResults[0]?.message).toBe("photoFailed"));
+    expect(queue.getQueueSnapshot().receipts[0]?.receipt).toBe("RCPT-TIMEOUT");
+    upload.mockRestore();
   });
 });

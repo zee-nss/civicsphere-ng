@@ -22,7 +22,7 @@ const MAX = 1000;
 
 export function ReportScreen() {
   const { t, selectedUnitId } = useAppSettings();
-  const { ops, receipts, syncing, lastError, ready, storageError, photosWaiting, photoMessage } = useReportQueue();
+  const { ops, receipts, syncing, lastError, ready, storageError, photosWaiting, photoMessage, photoResults = [] } = useReportQueue();
   const ids = { cat: useId(), desc: useId() };
   const [category, setCategory] = useState<ReportCategory | "">(() => takeReportCategory() ?? "");
   const [description, setDescription] = useState("");
@@ -103,7 +103,7 @@ export function ReportScreen() {
         </Button>
         <p role="status" aria-live="polite" className="font-semibold text-primary">{saved ? t("reportSaved") : ""}</p>
         {photosWaiting > 0 && <p role="status" className="font-semibold">{t("photoWaiting")}</p>}
-        {photoMessage && photosWaiting === 0 && <p role="status" className={photoMessage === "photoAdded" ? "font-semibold text-primary" : "font-semibold text-destructive"}>{t(photoMessage)}</p>}
+        {photoResults.length > 0 ? <ul className="space-y-2">{photoResults.map((result, index) => <li key={result.id} role="status" className={result.message === "photoAdded" ? "font-semibold text-primary" : "font-semibold text-destructive"}>{result.receipt} · {t("photoAlt")} {index + 1}: {t(result.message)}</li>)}</ul> : photoMessage && <p role="status" className={photoMessage === "photoAdded" ? "font-semibold text-primary" : "font-semibold text-destructive"}>{t(photoMessage)}</p>}
         {saveFailed && <p role="alert" className="rounded-xl border-2 border-danger-border bg-danger p-4 font-semibold text-danger-foreground">{t("reportSaveFailed")}</p>}
       </form>
 
@@ -117,7 +117,8 @@ export function ReportScreen() {
           )}
         </div>
         {lastError && <p role="status" className="text-warning-foreground">{t("syncFailed")}</p>}
-        {!ready ? <LoadingSkeleton /> : storageError ? <div role="alert" className="space-y-2"><p>{t("deviceStorageError")}</p><Button variant="outline" onClick={() => void loadSavedReports()}>{t("retry")}</Button></div> : ops.length === 0 ? <p className="text-muted-foreground">{t("nothingWaiting")}</p> : (
+        {storageError && <div role="alert" className="space-y-2"><p>{t("reportStorageFallback")}</p><Button variant="outline" onClick={() => void loadSavedReports()}>{t("retry")}</Button></div>}
+        {!ready ? <LoadingSkeleton /> : ops.length === 0 ? <p className="text-muted-foreground">{t("nothingWaiting")}</p> : (
           <ul className="space-y-2">
             {ops.map((o) => (
               <li key={o.operation_id} className="space-y-1 rounded-xl border-2 border-border p-3">

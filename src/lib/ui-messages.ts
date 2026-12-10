@@ -33,6 +33,7 @@ const additionalEn = {
   updatedOn: "Last updated",
   offlineShell: "You are offline. You can still write and save a report; live answers and updates need internet.",
   deviceStorageError: "We could not read reports saved on this device. Try again before sending a new report.",
+  reportStorageFallback: "We could not use this device's report storage. You can still send online. Keep the receipt and delete code before leaving this page; they may not be saved on this device.",
   notFoundTitle: "Page not found",
   notFoundText: "The page you are looking for does not exist or has been moved.",
   goHome: "Go home",

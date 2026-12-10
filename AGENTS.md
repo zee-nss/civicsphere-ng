@@ -6,8 +6,8 @@
 - Language and a11y prefs (high contrast `html.hc`, large text `html.lt`) live in AppSettingsProvider + localStorage.
 - Touch targets ≥56px (`tap-target` + unlayered overrides in src/styles.css); type scale, thin borders and 65ch lines are set globally there; colors only via semantic tokens. Why: one visual system without touching each screen.
 - Selected polling unit (`selectedUnitId` in AppSettingsProvider) is memory-only; Ask sends it as pu_id. Recent Ask questions are memory-only (module store, max 5).
-- Reports: saved to IndexedDB (src/lib/report-queue.ts) before any network call; sync rules are pure in src/lib/sync-logic.ts (tested). Rejected ops are kept, never auto-deleted. Why: never lose data.
-- Receipt/delete-code pairs are persisted atomically with sync results; report deletion uses the shared API client and marks the saved receipt deleted only after success. Why: retain deletion credentials and avoid hiding failed deletions.
+- Reports: attempt IndexedDB-first saving through bounded report-db access (5 seconds, blocked upgrades fail, version changes close connections); if storage fails, keep unsaved work in memory and send online. Rejected ops are kept. Why: storage problems must not hang reporting or prevent online acceptance.
+- Receipt/delete-code pairs are published immediately on sync acceptance, then persisted atomically with sync results; photo uploads run separately with their own deadline and per-photo outcomes. Report deletion marks receipts deleted only after API success. Why: evidence and storage failures must not hide accepted reports or their deletion credentials.
 - Help me guide (src/components/help) uses only fixed i18n wording; speech is matched by pure src/lib/help-match.ts and always needs a tap to confirm. Why: never generate or auto-pick answers.
 - "/" is the Help me guide; the marketing home page lives at /home. Why: Help me is the default screen.
 - Reviewer sections are tabs (Queue, Reports, Result checks, Shield); Reports lives in src/components/reviewer/ReportsSection.tsx and requires a note for "confirmed". Why: report notes are shown publicly on receipts.

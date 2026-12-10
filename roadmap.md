@@ -1,5 +1,9 @@
 # Current tasks
 
+- [x] Fix blocked/timed-out report storage and provide online sending when device storage fails.
+- [x] Publish receipts before separate photo uploads and show photo failures without losing reports.
+- [x] Test photo/no-photo submission, offline recovery, and concurrent tabs (live API; synthetic reports deleted afterwards; automated regressions cover timeout and photo failures too).
+
 - [x] Audit all screens for labels, keyboard focus, contrast, touch targets and haptics; fix findings.
 - [x] Add missing loading skeletons, empty and retry states without changing reviewed translations.
 - [x] Strengthen offline shell caching, verify existing published offline reload, and keep previews worker-free.

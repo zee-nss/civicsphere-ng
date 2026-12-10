@@ -48,7 +48,8 @@ export function ReceiptsScreen() {
 
       <section aria-labelledby="saved-title" className="space-y-3">
         <h2 id="saved-title" className="text-2xl font-bold">{t("trackSaved")}</h2>
-        {!ready ? <LoadingSkeleton /> : storageError ? <div role="alert" className="space-y-2"><p>{t("deviceStorageError")}</p><Button variant="outline" onClick={() => void loadSavedReports()}>{t("retry")}</Button></div> : receipts.length === 0 ? (
+        {storageError && <div role="alert" className="space-y-2"><p>{t("reportStorageFallback")}</p><Button variant="outline" onClick={() => void loadSavedReports()}>{t("retry")}</Button></div>}
+        {!ready ? <LoadingSkeleton /> : receipts.length === 0 ? (
           <div className="space-y-3 rounded-xl bg-muted p-4">
             <p className="text-muted-foreground">{t("trackEmpty")}</p>
             <Link to="/report" className="inline-flex min-h-12 items-center rounded-xl border-2 border-primary px-4 font-bold text-primary">{t("trackGoReport")}</Link>
