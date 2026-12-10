@@ -24,12 +24,15 @@ interface HoldToTalkButtonProps {
   onAudio: (audio: Blob, filename: string) => void;
   onUnavailable: () => void;
   onError: (reason: "recording" | "too_large") => void;
+  onRecordingStart?: () => void;
   autoFocus?: boolean;
   processing?: boolean;
 }
 
-export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError, autoFocus = false, processing = false }: HoldToTalkButtonProps) {
-  const { t, voiceEnabled, setVoiceEnabled } = useAppSettings();
+export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError, onRecordingStart, autoFocus = false, processing = false }: HoldToTalkButtonProps) {
+  const { t, voiceEnabled, setVoiceEnabled, haptics } = useAppSettings();
+  const callbacks = useRef({ onAudio, onError, onUnavailable });
+  callbacks.current = { onAudio, onError, onUnavailable };
   const slow = useVoiceWait(processing);
   const hintId = useId();
   const [supported, setSupported] = useState(false);
@@ -61,7 +64,12 @@ export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError, au
 
   const stop = () => {
     held.current = false;
-    if (recorder.current?.state === "recording") recorder.current.stop();
+    if (recorder.current?.state === "recording") {
+      if (haptics && typeof navigator.vibrate === "function") {
+        try { navigator.vibrate([20, 40, 20]); } catch { /* unsupported feedback is silent */ }
+      }
+      recorder.current.stop();
+    }
   };
 
   const start = async () => {
@@ -72,6 +80,7 @@ export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError, au
     }
     held.current = true;
     starting.current = true;
+    onRecordingStart?.();
     try {
       const media = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (!held.current || !mounted.current) {
@@ -93,13 +102,13 @@ export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError, au
         if (mounted.current) setRecording(false);
         const audio = new Blob(chunks.current, { type: mediaRecorder.mimeType || "audio/webm" });
         if (!mounted.current) return;
-        if (!audio.size) onError("recording");
-        else if (audio.size > MAX_AUDIO_BYTES) onError("too_large");
-        else onAudio(audio, mediaRecorder.mimeType.includes("mp4") ? "question.mp4" : "question.webm");
+        if (!audio.size) callbacks.current.onError("recording");
+        else if (audio.size > MAX_AUDIO_BYTES) callbacks.current.onError("too_large");
+        else callbacks.current.onAudio(audio, mediaRecorder.mimeType.includes("mp4") ? "question.mp4" : "question.webm");
       };
       mediaRecorder.onerror = () => {
         media.getTracks().forEach((track) => track.stop());
-        if (mounted.current) onError("recording");
+        if (mounted.current) callbacks.current.onError("recording");
       };
       mediaRecorder.start();
       setRecording(true);
@@ -107,9 +116,9 @@ export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError, au
       held.current = false;
       if (!mounted.current) return;
       if (error instanceof DOMException && (error.name === "NotFoundError" || error.name === "NotAllowedError")) {
-        onUnavailable();
+        callbacks.current.onUnavailable();
       } else {
-        onError("recording");
+        callbacks.current.onError("recording");
       }
     } finally {
       starting.current = false;
@@ -130,6 +139,9 @@ export function HoldToTalkButton({ disabled, onAudio, onUnavailable, onError, au
   const pointerDown = (event: PointerEvent<HTMLButtonElement>) => {
     event.preventDefault();
     if (disabled || !voiceEnabled) return;
+    if (haptics && typeof navigator.vibrate === "function") {
+      try { navigator.vibrate(30); } catch { /* unsupported feedback is silent */ }
+    }
     if (consent === null) {
       setConsentOpen(true);
       return;

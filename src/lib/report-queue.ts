@@ -19,6 +19,7 @@ const memoryReceipts = new Map<string, StoredReceipt>();
 const memoryPhotos = new Map<string, StoredPhoto>();
 const removedOps = new Set<string>();
 const removedPhotos = new Set<string>();
+const removedReceipts = new Set<string>();
 let storageUnavailable = false;
 let sessionClientId: string | null = null;
 
@@ -35,6 +36,7 @@ export async function listOps() {
 export async function listReceipts() {
   const stored = (await tx<StoredReceipt[]>(RECEIPTS, "readonly", (s) => s.getAll())) ?? [];
   return [...new Map([...stored, ...memoryReceipts.values()].map((r) => [r.receipt, r])).values()]
+    .filter((r) => !removedReceipts.has(r.receipt))
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 async function listPhotos() {
@@ -123,6 +125,13 @@ export async function discardOp(id: string) {
   await tx(OPS, "readwrite", (s) => s.delete(id));
   memoryOps.delete(id); removedOps.add(id);
   await deletePhotosWhere((p) => p.operation_id === id);
+  await refresh();
+}
+export async function removeReceiptFromDevice(receipt: StoredReceipt) {
+  // Device-only removal never contacts the API or claims the report was deleted.
+  await tx(RECEIPTS, "readwrite", (s) => s.delete(receipt.receipt));
+  memoryReceipts.delete(receipt.receipt);
+  removedReceipts.add(receipt.receipt);
   await refresh();
 }
 export async function deleteStoredReport(receipt: StoredReceipt, deleteCode: string) {

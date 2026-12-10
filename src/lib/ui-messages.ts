@@ -267,10 +267,21 @@ const reviewedMessages = {
   }
 } as const;
 
+const deviceReceiptMessages = {
+  en: { removeFromDevice: "Remove from this device", removeFromDeviceHint: "Without its delete code this report can only be removed from this phone, not deleted." },
+  pcm: { removeFromDevice: "Comot am from dis phone", removeFromDeviceHint: "Without the delete code, you fit only comot dis report from dis phone, you no fit delete am." },
+  ha: { removeFromDevice: "Cire shi daga wannan na'ura", removeFromDeviceHint: "Ba tare da lambar gogewarsa ba, za a iya cire wannan rahoto daga wannan wayar kawai, ba za a goge shi ba." },
+  yo: { removeFromDevice: "Yọ ọ́ kúrò lórí ẹ̀rọ yìí", removeFromDeviceHint: "Láìsí kóòdù ìparẹ́ rẹ̀, a lè yọ ìròyìn yìí kúrò lórí fóònù yìí nìkan, a kò lè pa á rẹ́." },
+  ig: { removeFromDevice: "Wepụ ya na ngwaọrụ a", removeFromDeviceHint: "Na-enweghị koodu ihichapụ ya, a ga-ewepụ akụkọ a naanị na ekwentị a, a gaghị ehichapụ ya." },
+} as const;
+type DeviceReceiptMessageKey = keyof typeof deviceReceiptMessages.en;
 export type ReviewedMessageKey = keyof typeof reviewedMessages.en;
 export type PhotoMessageKey = keyof typeof photoMessages.en;
-export type UiMessageKey = MessageKey | keyof typeof additionalEn | PhotoMessageKey | ReviewedMessageKey;
+export type UiMessageKey = MessageKey | keyof typeof additionalEn | PhotoMessageKey | ReviewedMessageKey | DeviceReceiptMessageKey;
 export function translateUi(lang: Lang, key: UiMessageKey, easyMode = false): string {
+  if (Object.prototype.hasOwnProperty.call(deviceReceiptMessages.en, key)) {
+    return deviceReceiptMessages[lang][key as DeviceReceiptMessageKey];
+  }
   if (Object.prototype.hasOwnProperty.call(photoMessages.en, key)) {
     const k = key as PhotoMessageKey;
     return (photoMessages as Record<string, Record<PhotoMessageKey, string>>)[lang]?.[k] ?? photoMessages.en[k];

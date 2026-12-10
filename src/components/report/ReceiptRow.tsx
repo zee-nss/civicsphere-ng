@@ -7,13 +7,13 @@ import { LoadingSkeleton } from "@/components/shell/LoadingSkeleton";
 import { speak } from "@/lib/speech";
 import { ApiError, api } from "@/lib/api";
 import { useAppSettings } from "@/lib/app-settings";
-import { deleteStoredReport, type StoredReceipt } from "@/lib/report-queue";
+import { deleteStoredReport, removeReceiptFromDevice, type StoredReceipt } from "@/lib/report-queue";
 import type { MessageKey } from "@/lib/i18n";
 
 const STEPS = ["received", "under_review", "handled"] as const;
 const STEP_ICONS = { received: Inbox, under_review: Search, handled: CheckCircle2 } as const;
 
-export function ReceiptRow({ r }: { r: StoredReceipt }) {
+export function ReceiptRow({ r, saved = true }: { r: StoredReceipt; saved?: boolean }) {
   const { t, lang } = useAppSettings();
   const codeId = useId();
   const [code, setCode] = useState("");
@@ -21,6 +21,8 @@ export function ReceiptRow({ r }: { r: StoredReceipt }) {
   const [deleting, setDeleting] = useState(false);
   const [speechFailed, setSpeechFailed] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const [removeFailed, setRemoveFailed] = useState(false);
   const q = useQuery({ queryKey: ["receipt", r.receipt], queryFn: () => api.receipt(r.receipt), retry: false, enabled: !r.deleted });
   const idx = q.data ? STEPS.indexOf(q.data.status) : -1;
   const deleteCode = r.delete_code ?? code.trim();
@@ -37,6 +39,15 @@ export function ReceiptRow({ r }: { r: StoredReceipt }) {
     } finally {
       setDeleting(false);
     }
+  }
+
+  async function removeLocalReceipt() {
+    if (removing) return;
+    setRemoving(true);
+    setRemoveFailed(false);
+    try { await removeReceiptFromDevice(r); }
+    catch { setRemoveFailed(true); }
+    finally { setRemoving(false); }
   }
 
   return (
@@ -57,7 +68,7 @@ export function ReceiptRow({ r }: { r: StoredReceipt }) {
       </div>}
       {r.deleted ? <p role="status" className="flex items-center gap-2 font-semibold text-primary"><Check aria-hidden className="size-5" />{t("reportDeleted")}</p> : <>
         <p className="text-sm text-muted-foreground">{t("keepReportCodes")}</p>
-        {!r.delete_code && <div className="space-y-2">
+        {saved && !r.delete_code && <div className="space-y-2">
           <p className="text-sm text-muted-foreground">{t("missingDeleteCode")}</p>
           <label htmlFor={codeId} className="block font-semibold">{t("deleteCode")}</label>
           <input id={codeId} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" maxLength={20} className="min-h-12 w-full rounded-lg border-2 border-input bg-background px-3" />
@@ -102,6 +113,13 @@ export function ReceiptRow({ r }: { r: StoredReceipt }) {
             {failed && <p role="alert" className="text-danger-foreground">{t("reportDeleteFailed")}</p>}
           </AlertDialogContent>
         </AlertDialog>
+        {!r.delete_code && <div className="space-y-2">
+          <Button type="button" variant="outline" disabled={removing} onClick={() => void removeLocalReceipt()} className="tap-target h-auto whitespace-normal">
+            {removing ? <Loader2 aria-hidden className="animate-spin" /> : <Trash2 aria-hidden />}{t("removeFromDevice")}
+          </Button>
+          <p className="text-sm text-muted-foreground">{t("removeFromDeviceHint")}</p>
+          {removeFailed && <p role="alert" className="text-danger-foreground">{t("deviceStorageError")}</p>}
+        </div>}
         {failed && <p role="alert" className="text-danger-foreground">{t("reportDeleteFailed")}</p>}
       </>}
     </li>

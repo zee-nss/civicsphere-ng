@@ -15,6 +15,7 @@ import { AnswerCard } from "@/components/ask/AnswerCard";
 import { NextPageButton } from "@/components/shell/NextPageButton";
 import { parseNextPage } from "@/lib/next-page";
 import type { AskResponse } from "@/lib/api-types";
+import { useRequestFreshness, type RequestStamp } from "@/hooks/use-request-freshness";
 
 const TOTAL = 4;
 const ACTIONS: { id: HelpAction; label: MessageKey; icon: LucideIcon; to: "/unit" | "/ask" | "/report" | "/rumours" | "/receipts" }[] = [
@@ -28,6 +29,7 @@ const QUESTION: Record<number, MessageKey> = { 1: "helpGreeting", 2: "helpStateQ
 
 export function HelpScreen() {
   const { t, lang, readAnswersAloud } = useAppSettings();
+  const { begin, isCurrent, invalidate } = useRequestFreshness(lang);
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const [state, setState] = useState("");
@@ -62,7 +64,7 @@ export function HelpScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, lang]);
 
-  const resetVoice = () => { setHeard(null); setNoMatch(false); setVoiceMsg(null); setVoiceTranscript(null); setAnswer(null); askQ.reset(); };
+  const resetVoice = () => { invalidate(); setHeard(null); setNoMatch(false); setVoiceMsg(null); setVoiceTranscript(null); setAnswer(null); askQ.reset(); transcribe.reset(); };
 
   const choose = (option: string) => {
     resetVoice();
@@ -82,14 +84,15 @@ export function HelpScreen() {
   const back = () => { resetVoice(); setFilter(""); setStep((s) => Math.max(1, s - 1)); };
 
   const askQ = useMutation({
-    mutationFn: (question: string) => api.ask({ text: question, language: lang }),
-    onSuccess: (res) => setAnswer(res),
-    onError: () => setNoMatch(true),
+    mutationFn: ({ question, stamp }: { question: string; stamp: RequestStamp }) => api.ask({ text: question, language: stamp.language }),
+    onSuccess: (res, { stamp }) => { if (isCurrent(stamp)) setAnswer(res); },
+    onError: (_error, { stamp }) => { if (isCurrent(stamp)) setNoMatch(true); },
   });
 
   const transcribe = useMutation({
-    mutationFn: ({ audio, filename }: { audio: Blob; filename: string }) => api.voiceTranscribe({ audio, filename, language: lang }),
-    onSuccess: (res) => {
+    mutationFn: ({ audio, filename, stamp }: { audio: Blob; filename: string; stamp: RequestStamp }) => api.voiceTranscribe({ audio, filename, language: stamp.language }),
+    onSuccess: (res, { stamp }) => {
+      if (!isCurrent(stamp)) return;
       setVoiceTranscript(res);
       const match = matchOption(res.transcript ?? "", options);
       setHeard(match);
@@ -98,10 +101,12 @@ export function HelpScreen() {
       if (!said) { setNoMatch(true); if (readAnswersAloud) speak(t("helpTapOne"), lang); return; }
       if (readAnswersAloud) speak(`${t("helpDidYouSay")} ${said}?`, lang);
       // No fixed option matched: offer next_page, or answer the spoken question.
-      if (!parseNextPage(res.next_page)) askQ.mutate(said);
+      if (!parseNextPage(res.next_page)) askQ.mutate({ question: said, stamp: begin() });
     },
-    onError: (error) => setVoiceMsg(error instanceof ApiError && error.status === 503 ? "voiceUnavailable" : error instanceof ApiError && error.status === 413 ? "voiceTooLarge" : "voiceUnclear"),
+    onError: (error, { stamp }) => { if (isCurrent(stamp)) setVoiceMsg(error instanceof ApiError && error.status === 503 ? "voiceUnavailable" : error instanceof ApiError && error.status === 413 ? "voiceTooLarge" : "voiceUnclear"); },
   });
+
+  useEffect(() => { resetVoice(); }, [lang]);
 
   const loading = (step === 2 && states.isPending) || (step === 3 && lgas.isPending);
   const failed = (step === 2 && states.isError) || (step === 3 && lgas.isError);
@@ -186,7 +191,8 @@ export function HelpScreen() {
       <HoldToTalkButton
         disabled={transcribe.isPending || options.length === 0}
         processing={transcribe.isPending}
-        onAudio={(audio, filename) => { resetVoice(); transcribe.mutate({ audio, filename }); }}
+        onRecordingStart={resetVoice}
+        onAudio={(audio, filename) => { resetVoice(); transcribe.mutate({ audio, filename, stamp: begin() }); }}
         onUnavailable={() => setVoiceMsg("voiceUnavailable")}
         onError={(r) => setVoiceMsg(r === "too_large" ? "voiceTooLarge" : "voiceUnclear")}
       />

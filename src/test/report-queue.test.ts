@@ -99,6 +99,24 @@ describe("offline report storage and deletion", () => {
     expect((await queue.listReceipts()).some((r) => r.receipt === "RCPT-456")).toBe(false);
   });
 
+  it("removes a receipt with no saved delete code only from this device, durably and without a server call", async () => {
+    const queue = await import("@/lib/report-queue");
+    const { reportTransaction } = await import("@/lib/report-db");
+    const receipt = { receipt: "RCPT-LOCAL", operation_id: "local", category: input.category, pu_id: input.pu_id, created_at: "2026-12-10T12:00:00Z" };
+    await reportTransaction(["receipts"], "readwrite", (t) => t.objectStore("receipts").put(receipt));
+    await queue.loadSavedReports();
+    expect(queue.getQueueSnapshot().receipts).toEqual([receipt]);
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    await queue.removeReceiptFromDevice(receipt);
+    expect(queue.getQueueSnapshot().receipts).toEqual([]);
+    expect(await queue.listReceipts()).toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+    vi.resetModules();
+    const reopened = await import("@/lib/report-queue");
+    expect(await reopened.listReceipts()).toEqual([]);
+  });
+
   it("sends online when storage fails and exposes both codes without persistence", async () => {
     vi.stubGlobal("indexedDB", { open: () => { throw new Error("Storage unavailable"); } });
     Object.defineProperty(navigator, "onLine", { configurable: true, value: true });

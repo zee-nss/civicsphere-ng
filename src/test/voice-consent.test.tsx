@@ -14,7 +14,7 @@ class MockMediaRecorder {
   onerror: (() => void) | null = null;
   static isTypeSupported() { return true; }
   start() { this.state = "recording"; }
-  stop() { this.state = "inactive"; this.onstop?.(); }
+  stop() { this.state = "inactive"; this.ondataavailable?.({ data: new Blob(["recorded speech"]) }); this.onstop?.(); }
 }
 
 function renderButton() {
@@ -78,5 +78,47 @@ describe("voice consent", () => {
     await waitFor(() => expect(button).toBeDisabled());
     expect(getUserMedia).not.toHaveBeenCalled();
     await waitFor(() => expect(JSON.parse(localStorage.getItem("civicsphere.a11y") ?? "{}")).toMatchObject({ voice: false }));
+  });
+
+  it("vibrates 30 ms inside pointerdown and the exact stop pattern once on release", async () => {
+    localStorage.setItem("civicsphere.voice-consent", "accepted");
+    const vibrate = vi.fn().mockReturnValue(true);
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrate });
+    renderButton();
+    const button = await screen.findByRole("button", { name: "Hold to talk" });
+    Object.defineProperty(button, "setPointerCapture", { value: vi.fn() });
+    fireEvent.pointerDown(button, { pointerId: 1 });
+    expect(vibrate).toHaveBeenCalledWith(30);
+    await waitFor(() => expect(button).toHaveAttribute("aria-pressed", "true"));
+    fireEvent.pointerUp(button, { pointerId: 1 });
+    fireEvent.lostPointerCapture(button, { pointerId: 1 });
+    expect(vibrate.mock.calls).toEqual([[30], [[20, 40, 20]]]);
+  });
+
+  it.each([undefined, () => { throw new Error("Unsupported"); }])("silently ignores unsupported vibration", async (value) => {
+    localStorage.setItem("civicsphere.voice-consent", "accepted");
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value });
+    renderButton();
+    const button = await screen.findByRole("button", { name: "Hold to talk" });
+    Object.defineProperty(button, "setPointerCapture", { value: vi.fn() });
+    fireEvent.pointerDown(button, { pointerId: 1 });
+    await waitFor(() => expect(button).toHaveAttribute("aria-pressed", "true"));
+    fireEvent.pointerUp(button, { pointerId: 1 });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("uses the latest audio callback when the language changes during recording", async () => {
+    localStorage.setItem("civicsphere.voice-consent", "accepted");
+    const oldAudio = vi.fn(), currentAudio = vi.fn();
+    const unavailable = vi.fn(), error = vi.fn();
+    const view = render(<AppSettingsProvider><HoldToTalkButton disabled={false} onAudio={oldAudio} onUnavailable={unavailable} onError={error} /></AppSettingsProvider>);
+    const button = await screen.findByRole("button", { name: "Hold to talk" });
+    fireEvent.keyDown(button, { key: "Enter" });
+    await waitFor(() => expect(button).toHaveAttribute("aria-pressed", "true"));
+    view.rerender(<AppSettingsProvider><HoldToTalkButton disabled={false} onAudio={currentAudio} onUnavailable={unavailable} onError={error} /></AppSettingsProvider>);
+    fireEvent.keyUp(button, { key: "Enter" });
+    expect(oldAudio).not.toHaveBeenCalled();
+    expect(currentAudio).toHaveBeenCalledWith(expect.any(Blob), "question.webm");
+    expect(error).not.toHaveBeenCalled();
   });
 });

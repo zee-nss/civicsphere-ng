@@ -44,7 +44,7 @@ export function ReceiptsScreen() {
           </Button>
         </div>
       </form>
-      {typed && <ul><ReceiptRow key={typed.receipt} r={typed} /></ul>}
+      {typed && <ul><ReceiptRow key={typed.receipt} r={typed} saved={false} /></ul>}
 
       <section aria-labelledby="saved-title" className="space-y-3">
         <h2 id="saved-title" className="text-2xl font-bold">{t("trackSaved")}</h2>

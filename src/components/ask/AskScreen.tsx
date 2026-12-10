@@ -1,4 +1,5 @@
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useRequestFreshness, type RequestStamp } from "@/hooks/use-request-freshness";
 import { useMutation } from "@tanstack/react-query";
 import { Check, Edit3, History, Loader2, MapPin, Send } from "lucide-react";
 import { ApiError, api } from "@/lib/api";
@@ -26,6 +27,7 @@ export function isSttDisabled(error: unknown): boolean {
 
 export function AskScreen() {
   const { t, lang, selectedUnitId } = useAppSettings();
+  const { begin, isCurrent, invalidate } = useRequestFreshness(lang);
   const inputId = useId();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState("");
@@ -42,32 +44,46 @@ export function AskScreen() {
   };
 
   const ask = useMutation({
-    mutationFn: (question: string) => api.ask({ text: question, language: lang, ...(selectedUnitId ? { pu_id: selectedUnitId } : {}) }),
-    onSuccess: (res) => {
+    mutationFn: ({ question, stamp }: { question: string; stamp: RequestStamp }) => api.ask({ text: question, language: stamp.language, ...(selectedUnitId ? { pu_id: selectedUnitId } : {}) }),
+    onSuccess: (res, { stamp }) => {
+      if (!isCurrent(stamp)) return;
       setResult(res);
       requestHaptic("success");
     },
   });
 
   const voice = useMutation({
-    mutationFn: ({ audio, filename }: { audio: Blob; filename: string }) => api.voiceAsk({
+    mutationFn: ({ audio, filename, stamp }: { audio: Blob; filename: string; stamp: RequestStamp }) => api.voiceAsk({
       audio,
       filename,
-      language: lang,
+      language: stamp.language,
       ...(selectedUnitId ? { pu_id: selectedUnitId } : {}),
     }),
-    onSuccess: (res) => {
+    onSuccess: (res, { stamp }) => {
+      if (!isCurrent(stamp)) return;
       setVoiceResult(res);
       setVoiceConfirmed(!res.confirm_transcript);
       setResult(res.confirm_transcript ? null : res);
       if (res.transcript.trim()) remember(res.transcript.trim());
       requestHaptic("success");
     },
-    onError: (error) => {
+    onError: (error, { stamp }) => {
+      if (!isCurrent(stamp)) return;
       setVoiceError(isSttDisabled(error) ? "voiceUnavailable" : error instanceof ApiError && error.status === 422 ? "voiceUnclear" : "voiceFailed");
       requestHaptic("error");
     },
   });
+
+  const clearAnswer = () => {
+    invalidate();
+    setResult(null);
+    setVoiceResult(null);
+    setVoiceConfirmed(false);
+    setVoiceError(null);
+    ask.reset();
+    voice.reset();
+  };
+  useEffect(() => { clearAnswer(); }, [lang]);
 
   const busy = ask.isPending || voice.isPending;
 
@@ -81,7 +97,7 @@ export function AskScreen() {
     setVoiceConfirmed(false);
     setVoiceError(null);
     voice.reset();
-    ask.mutate(cleaned);
+    ask.mutate({ question: cleaned, stamp: begin() });
   };
 
   const onSubmit = (event: FormEvent) => {
@@ -95,7 +111,7 @@ export function AskScreen() {
     setVoiceConfirmed(false);
     setVoiceError(null);
     ask.reset();
-    voice.mutate({ audio, filename });
+    voice.mutate({ audio, filename, stamp: begin() });
   };
 
   const confirmTranscript = () => {
@@ -129,6 +145,7 @@ export function AskScreen() {
         disabled={busy}
         processing={voice.isPending}
         onAudio={onAudio}
+        onRecordingStart={clearAnswer}
         onUnavailable={() => setVoiceError("voiceUnavailable")}
         onError={(reason) => {
           setVoiceError(reason === "too_large" ? "voiceTooLarge" : "voiceFailed");
@@ -178,7 +195,7 @@ export function AskScreen() {
       {ask.isError && !result && (
         <div role="alert" className="space-y-3 rounded-xl border-2 border-danger-border bg-danger p-4 text-danger-foreground">
           <p className="font-semibold">{t("askFailed")}</p>
-          <Button variant="outline" onClick={() => submit(ask.variables ?? text)}>{t("retry")}</Button>
+          <Button variant="outline" onClick={() => submit(ask.variables?.question ?? text)}>{t("retry")}</Button>
         </div>
       )}
       {voiceError && (
@@ -207,7 +224,7 @@ export function AskScreen() {
       )}
 
       {result && <AnswerCard res={result} />}
-      {result && (() => { const next = parseNextPage(result.next_page); return next ? <NextPageButton next={next} words={voiceResult?.transcript ?? ask.variables ?? text} /> : null; })()}
+      {result && (() => { const next = parseNextPage(result.next_page); return next ? <NextPageButton next={next} words={voiceResult?.transcript ?? ask.variables?.question ?? text} /> : null; })()}
 
       <div>
         <h2 className="mb-2 font-semibold">{t("askStarters")}</h2>
