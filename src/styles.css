@@ -307,3 +307,33 @@ button[aria-label] svg { flex-shrink: 0; }
 html:is(.easy, .lt) .header-home { display: none; }
 /* Honour normal word wrapping even when legacy utility classes request otherwise. */
 .wrap-anywhere, .break-all, .break-words { overflow-wrap: normal; word-break: normal; }
+
+/* Reserve the actual translated menu height, including enlarged text and safe areas. */
+.app-shell { --bottom-nav-height: 6rem; }
+.app-footer { padding-bottom: calc(var(--bottom-nav-height) + 2rem); }
+main :where(section, form, ul, div) { min-width: 0; }
+main :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { max-width: 100%; min-width: 0; }
+label:has(> input:not([type="checkbox"]):not([type="radio"])) { flex-direction: column; align-items: stretch; }
+.app-dialog { max-width: calc(100% - 2rem); max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }
+.app-dialog :where(h2) { padding-right: 3rem; line-height: 1.4; }
+main h1[tabindex="-1"]:focus { outline: none; }
+
+@media (max-width: 639px) {
+  .header-brand { max-width: 9rem; }
+  .app-dialog {
+    top: auto;
+    bottom: 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 1rem);
+    translate: -50% 0;
+    transform: none;
+    border-radius: 1rem 1rem 0 0;
+    padding: 1.5rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  }
+  .bottom-navigation a { font-size: 0.875rem; }
+  main :where(button, a) { max-width: 100%; }
+  main :where(button, a) > svg { flex-shrink: 0; }
+  main :where(p, h1, h2, h3, label) { letter-spacing: 0; }
+  html:is(.lt, .easy) .header-brand { display: none; }
+}

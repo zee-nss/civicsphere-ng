@@ -1,4 +1,5 @@
 # Project rules
+- Mobile shell navigation uses a measured bottom-menu height and Radix menu/dialog sheets; this keeps translated controls reachable without covering page endings.
 - UI text goes through src/lib/i18n.ts (`t(key)`); English is the fallback for missing translations. Why: 5 languages to be filled later.
 - All backend calls go through src/lib/api.ts (base URL from VITE_API_BASE_URL); network/HTTP errors are broadcast to ApiErrorBanner. Why: one place for typing and error UX.
 - Admin X-API-Key is kept in memory only (setAdminKey), never in storage. Why: API contract requirement.

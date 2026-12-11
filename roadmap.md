@@ -1,5 +1,7 @@
 # Current tasks
 
+- [x] Improve phone header, navigation clearance, form layout and accessible menu/language popups; checked 320–430px phones, tablet/desktop widths, enlarged text and popup navigation; 101 tests passed.
+
 - [x] Fix press/release voice vibrations and verify unsupported devices stay silent (automated tests and instrumented browser; physical phone feedback not tested).
 - [x] Keep Ask and Help me requests fresh across language and question changes (automated regressions and browser flows with controlled API responses).
 - [x] Add translated device-only receipt removal and verify it makes no server deletion call (browser removal and reload, plus durable-storage regression).
